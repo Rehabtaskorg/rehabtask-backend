@@ -117,6 +117,6 @@ mark it as an attempted visit and receive your attempted visit rate rather than 
 ## Revisions
 
 A customer can request a revision on a completed session if something needs correcting. You
-will be notified and can resubmit. The customer sets the deadline when they ask for the
-revision, so it varies from one request to another - check the revision itself for the date.
-You will be reminded before it expires.
+will be notified, and you then acknowledge the request and set a date for when you will have it
+ready. The customer sees that date so they know when to check back, and you will be reminded as
+it approaches. You can take as many revision rounds as you need.
