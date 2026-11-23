@@ -8,7 +8,7 @@ import { logger } from "../config/logger.js";
 import { THERAPIST_FIELD_POLICY, partitionByPolicy } from "../utils/fieldPolicy.js";
 import { buildReReviewPayload, buildReviewRestartPayload, recordReReview } from "../utils/reReview.js";
 import { deleteFileFromStorage, getProfilePhotoPath } from "./upload.service.js";
-import { toEmrSystems } from "../utils/emr.js";
+import { emrWritePayload } from "../utils/emr.js";
 
 export const getTherapistProfile = async (userId) => {
     const [therapist, completedSessionCount, reviewStats] = await Promise.all([
@@ -49,6 +49,9 @@ export const getTherapistProfile = async (userId) => {
     return {
         ...therapist,
         user: undefined,
+        emr: therapist.emrSystems ?? [],
+        emrOther: undefined,
+        emrSystems: undefined,
         email: therapist.user?.email ?? null,
         specialties: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.SPECIALTY] ?? [],
         languages: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.LANGUAGE] ?? [],
@@ -148,10 +151,11 @@ export const updateTherapistProfile = async (userId, data) => {
         THERAPIST_FIELD_POLICY
     );
 
-    if (writable.emr !== undefined || writable.emrOther !== undefined) {
-        const emr = writable.emr !== undefined ? writable.emr : therapist.emr;
-        const emrOther = writable.emrOther !== undefined ? writable.emrOther : therapist.emrOther;
-        writable.emrSystems = toEmrSystems(emr, emrOther);
+    if (writable.emr !== undefined) {
+        const { emrSystems, emr, emrOther } = emrWritePayload(writable.emr);
+        writable.emr = emr;
+        writable.emrOther = emrOther;
+        writable.emrSystems = emrSystems;
     }
 
     const updated = await withAdminAccess(async (tx) => {
@@ -598,7 +602,7 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         primaryLicenseType: therapist.primaryLicenseType,
         ...(viewerRole === USER_ROLES.CUSTOMER && { npiNumber: therapist.npiNumber }),
         professionalSummary: therapist.professionalSummary,
-        emr: therapist.emr === "Other" ? therapist.emrOther : therapist.emr,
+        emr: therapist.emrSystems ?? [],
         ratePerVisit: therapist.ratePerVisit,
         attemptedVisitRate: therapist.attemptedVisitRate,
         evaluationRate: therapist.evaluationRate,

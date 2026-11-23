@@ -142,7 +142,6 @@ export const saveProfessionalProfileController = async (req, res, next) => {
             yearsInHomeHealth,
             professionalSummary,
             emr,
-            emrOther,
             profilePhotoUrl,
         } = req.body;
 
@@ -157,7 +156,6 @@ export const saveProfessionalProfileController = async (req, res, next) => {
             yearsInHomeHealth,
             professionalSummary,
             emr,
-            emrOther,
             profilePhotoUrl,
         });
 
