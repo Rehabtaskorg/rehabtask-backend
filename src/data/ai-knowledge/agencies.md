@@ -37,7 +37,7 @@ and can send offers.
 
 1. Create a request, assigned to one of your patients
 2. Therapists send offers with their rates and proposed dates
-3. Accept the offer you want
+3. Accept the offer you want - offers expire if you do not respond, by default after 30 days
 4. Pay - the money is held securely
 5. The therapist completes the visit and marks it done
 6. Confirm it, and the therapist is paid

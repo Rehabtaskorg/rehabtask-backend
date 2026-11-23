@@ -8,6 +8,10 @@ Always direct people to support for: complaints, billing disputes, refunds, acco
 verification disputes, clinical questions, privacy concerns, anything involving a specific
 patient's medical details, and anything you cannot answer.
 
+Support is also the right place for verification delays, a rejected application someone wants
+to dispute, a booking they cannot find, payment or payout problems, trouble getting into their
+account, technical errors, and a session revision that is not resolving.
+
 ## Logging in
 
 **Forgot your password** - use the "Forgot password" link on the login page. A reset link is
@@ -30,7 +34,8 @@ cases yet.
 **If rejected** - the reason is shown on your dashboard. Contact support if you believe it was
 a mistake.
 
-Approval times are not fixed. If you have been waiting and heard nothing, contact support.
+Therapist applications usually take around 3 to 5 working days to review. If you have been
+waiting longer than that and heard nothing, contact support.
 
 ## Updating your details
 
@@ -48,8 +53,11 @@ retry from the booking.
 **Payment is held and not released** - this is normal. Money is held securely until the session
 is complete and confirmed.
 
-**A payout has not arrived** - payouts go to the bank account connected during onboarding, on
-Stripe's standard schedule, after a session is confirmed. Contact support if it seems delayed.
+**A payout has not arrived** - first check that the session was marked complete, that the
+customer confirmed it or the automatic release period has passed, and that Stripe payout setup
+is finished. Releasing a payment and Stripe paying it into a bank account are separate steps
+that happen at different times, so a released payment will not show up in the bank immediately.
+Contact support if it still seems delayed.
 
 **Payout setup is incomplete** - therapists must finish connecting their bank account through
 Stripe before they can mark sessions complete.
