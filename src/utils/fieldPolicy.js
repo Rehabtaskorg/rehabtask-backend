@@ -30,7 +30,6 @@ export const THERAPIST_FIELD_POLICY = {
     primaryLicenseType: VERIFIED_HARD,
     professionalSummary: OPEN,
     emr: OPEN,
-    emrOther: OPEN,
     profilePhotoUrl: OPEN,
     specialization: VERIFIED_SOFT,
     licenseNumber: VERIFIED_HARD,
