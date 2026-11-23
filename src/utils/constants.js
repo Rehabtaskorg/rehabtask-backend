@@ -123,6 +123,8 @@ export const TIME_MS = {
 
 export const REVISION_EXTEND_DAYS = 3;
 
+export const DEFAULT_OFFER_EXPIRY_HOURS = 720;
+
 export const RATE_LIMIT = {
     API_WINDOW_MS: 15 * 60 * 1000,  
     API_MAX_PROD: 100,
