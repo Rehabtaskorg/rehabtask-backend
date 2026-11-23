@@ -8,6 +8,7 @@ import { logger } from "../config/logger.js";
 import { THERAPIST_FIELD_POLICY, partitionByPolicy } from "../utils/fieldPolicy.js";
 import { buildReReviewPayload, buildReviewRestartPayload, recordReReview } from "../utils/reReview.js";
 import { deleteFileFromStorage, getProfilePhotoPath } from "./upload.service.js";
+import { toEmrSystems } from "../utils/emr.js";
 
 export const getTherapistProfile = async (userId) => {
     const [therapist, completedSessionCount, reviewStats] = await Promise.all([
@@ -146,6 +147,12 @@ export const updateTherapistProfile = async (userId, data) => {
         writable,
         THERAPIST_FIELD_POLICY
     );
+
+    if (writable.emr !== undefined || writable.emrOther !== undefined) {
+        const emr = writable.emr !== undefined ? writable.emr : therapist.emr;
+        const emrOther = writable.emrOther !== undefined ? writable.emrOther : therapist.emrOther;
+        writable.emrSystems = toEmrSystems(emr, emrOther);
+    }
 
     const updated = await withAdminAccess(async (tx) => {
         return tx.therapistProfile.update({

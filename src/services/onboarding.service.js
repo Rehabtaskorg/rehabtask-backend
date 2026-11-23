@@ -7,6 +7,7 @@ import { logAction } from "./audit.service.js";
 import { geocodeZipCode, assertCoherenceOrLog } from "./geocoding.service.js";
 import { deleteFileFromStorage } from "./upload.service.js";
 import { assertOnboardingMutable, ONBOARDING_LOCKED_STATUSES } from "../utils/onboardingAccess.js";
+import { toEmrSystems } from "../utils/emr.js";
 
 const computeOnboardingSteps = (therapist) => {
     const hasDocumentType = (types) =>
@@ -269,6 +270,7 @@ export const saveProfessionalProfile = async (userId, data) => {
                     professionalSummary: data.professionalSummary,
                     emr: data.emr || null,
                     emrOther: data.emr === "Other" ? data.emrOther || null : null,
+                    emrSystems: toEmrSystems(data.emr, data.emrOther),
                     profilePhotoUrl: data.profilePhotoUrl || null,
                     onboardingStep: Math.max(therapist.onboardingStep, 3),
                 },
