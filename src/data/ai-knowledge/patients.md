@@ -36,7 +36,8 @@ whose licence and service area fit will be notified and can send offers.
 Each offer shows the therapist's rate, the proposed date and their message. You can accept it,
 decline it, or ask for a change.
 
-Offers expire if you do not respond - by default after 48 hours.
+Offers expire if you do not respond - by default after 30 days. Accepting one offer removes the
+other offers on that request.
 
 ## Payments
 
