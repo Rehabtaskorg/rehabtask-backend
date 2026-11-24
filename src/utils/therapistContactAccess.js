@@ -12,6 +12,7 @@ export const CUSTOMER_SAFE_SELECT = {
     fullName: true,
     agencyName: true,
     phone: true,
+    smsOptIn: true,
     billingEmail: true,
     user: { select: { id: true, email: true } },
 };
