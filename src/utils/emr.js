@@ -1,5 +1,3 @@
-const OTHER = "Other";
-
 export const normalizeEmrSystems = (values) => {
     if (!Array.isArray(values)) return [];
     const seen = new Set();
@@ -13,14 +11,4 @@ export const normalizeEmrSystems = (values) => {
         result.push(value);
     }
     return result;
-};
-
-export const emrWritePayload = (values) => {
-    const emrSystems = normalizeEmrSystems(values);
-    const [first] = emrSystems;
-    return {
-        emrSystems,
-        emr: first ? OTHER : null,
-        emrOther: first ?? null,
-    };
 };

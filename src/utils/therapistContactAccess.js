@@ -33,7 +33,6 @@ export const THERAPIST_SAFE_SELECT = {
     yearsInHomeHealth: true,
     professionalSummary: true,
     emr: true,
-    emrOther: true,
     ratePerVisit: true,
     attemptedVisitRate: true,
     evaluationRate: true,
