@@ -1,30 +1,29 @@
 import { z } from "zod";
-import {
-    THERAPIST_SPECIALTIES,
-    THERAPIST_LANGUAGES,
-    THERAPIST_CERTIFICATIONS,
-    THERAPIST_PAST_SETTINGS,
-    THERAPIST_POPULATIONS,
-} from "../utils/constants.js";
 
 const MAX_PER_CATEGORY = 20;
+const MAX_ATTR_LENGTH = 100;
 
-const allowed = (options, label) =>
-    z
+/** Accept curated options or free-text "Other" values entered during onboarding. */
+const attributeList = (requiredMessage) => {
+    const schema = z
         .array(
-            z.string().refine((value) => options.includes(value), {
-                message: `Not a recognised ${label}`,
-            })
+            z
+                .string()
+                .trim()
+                .min(1, "Value cannot be empty")
+                .max(MAX_ATTR_LENGTH, `Must be ${MAX_ATTR_LENGTH} characters or fewer`)
         )
         .max(MAX_PER_CATEGORY, `Select ${MAX_PER_CATEGORY} or fewer`);
 
+    return requiredMessage ? schema.min(1, requiredMessage) : schema.optional().default([]);
+};
+
 export const THERAPIST_ATTRIBUTE_FIELDS = {
-    specialties: allowed(THERAPIST_SPECIALTIES, "specialty")
-        .min(1, "At least one specialty is required"),
-    languages: allowed(THERAPIST_LANGUAGES, "language").optional().default([]),
-    certifications: allowed(THERAPIST_CERTIFICATIONS, "certification").optional().default([]),
-    pastSettings: allowed(THERAPIST_PAST_SETTINGS, "clinical setting").optional().default([]),
-    populationExperience: allowed(THERAPIST_POPULATIONS, "population").optional().default([]),
+    specialties: attributeList("At least one specialty is required"),
+    languages: attributeList(),
+    certifications: attributeList(),
+    pastSettings: attributeList(),
+    populationExperience: attributeList(),
 };
 
 export const updateAttributesSchema = z.object(THERAPIST_ATTRIBUTE_FIELDS);

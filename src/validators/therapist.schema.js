@@ -215,6 +215,11 @@ export const therapistIdParamSchema = z.object({
     therapistId: z.string().min(1, "Invalid therapist ID"),
 });
 
+export const publicTherapistDocumentParamSchema = z.object({
+    therapistId: z.string().uuid("Invalid therapist ID"),
+    documentId: z.string().uuid("Invalid document ID"),
+});
+
 export const reviewsPaginationSchema = z.object({
     page: z
         .string()

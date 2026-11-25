@@ -207,6 +207,30 @@ export const DOCUMENT_CATEGORIES = Object.freeze({
     individual: ["therapy_order"],
 });
 
+/**
+ * documentType values safe to expose on public therapist profiles (list + view).
+ * Identity and W-9 stay private.
+ */
+export const THERAPIST_PUBLIC_DOCUMENT_TYPES = Object.freeze([
+    "license",
+    "general_liability",
+    "professional_liability",
+    "auto_insurance",
+    COMPLIANCE_DOCUMENT_TYPES.HIPAA_CERTIFICATE,
+]);
+
+export const THERAPIST_DOCUMENT_TYPE_LABELS = Object.freeze({
+    license: "Professional License Certificate",
+    general_liability: "General Liability Insurance",
+    professional_liability: "Professional Liability Insurance",
+    auto_insurance: "Auto Insurance Certificate",
+    [COMPLIANCE_DOCUMENT_TYPES.W9]: "W-9 Tax Form",
+    [COMPLIANCE_DOCUMENT_TYPES.HIPAA_CERTIFICATE]: "HIPAA Training Certificate",
+    [IDENTITY_DOCUMENT_TYPES.DRIVERS_LICENSE]: "Driver's License",
+    [IDENTITY_DOCUMENT_TYPES.GOVERNMENT_ID_FRONT]: "Government ID — Front",
+    [IDENTITY_DOCUMENT_TYPES.GOVERNMENT_ID_BACK]: "Government ID — Back",
+});
+
 export const THERAPIST_ATTRIBUTE_CATEGORIES = Object.freeze({
     SPECIALTY:    "specialty",
     LANGUAGE:     "language",
