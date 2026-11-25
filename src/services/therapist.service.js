@@ -9,6 +9,7 @@ import { THERAPIST_FIELD_POLICY, partitionByPolicy } from "../utils/fieldPolicy.
 import { buildReReviewPayload, buildReviewRestartPayload, recordReReview } from "../utils/reReview.js";
 import { deleteFileFromStorage, getProfilePhotoPath } from "./upload.service.js";
 import { getSignedUrl } from "./storage.service.js";
+import { normalizeEmrSystems } from "../utils/emr.js";
 
 export const getTherapistProfile = async (userId) => {
     const [therapist, completedSessionCount, reviewStats] = await Promise.all([
@@ -49,6 +50,7 @@ export const getTherapistProfile = async (userId) => {
     return {
         ...therapist,
         user: undefined,
+        emr: therapist.emr ?? [],
         email: therapist.user?.email ?? null,
         specialties: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.SPECIALTY] ?? [],
         languages: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.LANGUAGE] ?? [],
@@ -147,6 +149,10 @@ export const updateTherapistProfile = async (userId, data) => {
         writable,
         THERAPIST_FIELD_POLICY
     );
+
+    if (writable.emr !== undefined) {
+        writable.emr = normalizeEmrSystems(writable.emr);
+    }
 
     const updated = await withAdminAccess(async (tx) => {
         return tx.therapistProfile.update({
@@ -617,6 +623,7 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         primaryLicenseType: therapist.primaryLicenseType,
         ...(viewerRole === USER_ROLES.CUSTOMER && { npiNumber: therapist.npiNumber }),
         professionalSummary: therapist.professionalSummary,
+        emr: therapist.emr ?? [],
         ratePerVisit: therapist.ratePerVisit,
         attemptedVisitRate: therapist.attemptedVisitRate,
         evaluationRate: therapist.evaluationRate,
