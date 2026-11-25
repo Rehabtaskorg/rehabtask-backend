@@ -49,6 +49,7 @@ export const getTherapistProfile = async (userId) => {
     return {
         ...therapist,
         user: undefined,
+        emr: therapist.emr ?? [],
         email: therapist.user?.email ?? null,
         specialties: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.SPECIALTY] ?? [],
         languages: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.LANGUAGE] ?? [],
@@ -147,6 +148,10 @@ export const updateTherapistProfile = async (userId, data) => {
         writable,
         THERAPIST_FIELD_POLICY
     );
+
+    if (writable.emr !== undefined) {
+        writable.emr = normalizeEmrSystems(writable.emr);
+    }
 
     const updated = await withAdminAccess(async (tx) => {
         return tx.therapistProfile.update({
@@ -617,6 +622,7 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         primaryLicenseType: therapist.primaryLicenseType,
         ...(viewerRole === USER_ROLES.CUSTOMER && { npiNumber: therapist.npiNumber }),
         professionalSummary: therapist.professionalSummary,
+        emr: therapist.emr ?? [],
         ratePerVisit: therapist.ratePerVisit,
         attemptedVisitRate: therapist.attemptedVisitRate,
         evaluationRate: therapist.evaluationRate,
