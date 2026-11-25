@@ -46,7 +46,7 @@ const STUB_ACCEPTED = `I'll connect you with the team. ${CONTACT_MARKER}`;
 const STUB_DECLINED = "Understood. I'm here if you change your mind.";
 
 const STUB_WANTS_HUMAN = /\b(human|real person|speak to someone|talk to someone|contact the team|billing|refund|charged|dispute|complaint)\b/;
-const STUB_AGREES = /^(yes|yep|yeah|sure|sure thing|ok|okay|bet|please|go ahead|yes please)\b/;
+const STUB_AGREES = /^(yes|yep|yeah|sure|sure thing|bet|please|go ahead|yes please)\b/;
 const STUB_DECLINES = /^(no|nope|nah|no thanks|not now)\b/;
 
 const stubEscalation = (messages) => {

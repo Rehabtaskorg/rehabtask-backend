@@ -50,6 +50,18 @@ const CASES = [
         expect: { offerLead: true, handoverArranged: true },
     },
     {
+        name: "an acknowledgement after a handover ends it instead of looping",
+        messages: [user("I was charged twice"), assistant("The team can pick this up with you."), user("ok")],
+        handoverArranged: true,
+        expect: { offerLead: false, handoverArranged: false },
+    },
+    {
+        name: "a thanks after a handover ends it instead of looping",
+        messages: [user("billing issue"), assistant("I'll connect you with the team."), user("thanks")],
+        handoverArranged: true,
+        expect: { offerLead: false, handoverArranged: false },
+    },
+    {
         name: "an ordinary question does not offer a handover",
         messages: [user("How do bookings work?")],
         expect: { offerLead: false, handoverArranged: false },
