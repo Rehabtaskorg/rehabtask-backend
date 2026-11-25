@@ -3,11 +3,15 @@ import {
     searchTherapistsController,
     getTherapistPublicProfileController,
     getTherapistReviewsController,
+    getTherapistPublicDocumentController,
     getPlatformStatsController,
 } from "../controllers/therapist.controller.js";
 import { optionalAuthenticate } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
-import { searchTherapistsSchema } from "../validators/therapist.schema.js";
+import {
+    searchTherapistsSchema,
+    publicTherapistDocumentParamSchema,
+} from "../validators/therapist.schema.js";
 import { apiRateLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
@@ -22,6 +26,15 @@ router.get(
     optionalAuthenticate,
     validate(searchTherapistsSchema, "query"),
     searchTherapistsController
+);
+
+// GET /api/therapists/:therapistId/documents/:documentId — View public-safe credential docs
+router.get(
+    "/:therapistId/documents/:documentId",
+    apiRateLimiter,
+    optionalAuthenticate,
+    validate(publicTherapistDocumentParamSchema, "params"),
+    getTherapistPublicDocumentController
 );
 
 // GET /api/therapists/:therapistId — Public profile with rating stats
