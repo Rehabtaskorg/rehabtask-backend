@@ -94,7 +94,7 @@ export const createRequest = async (customerId, data, customerProfile) => {
         data: {
             customerId,
             serviceType,
-            description,
+            description: (specialInstructions || description || "").trim(),
             preferredDate: new Date(preferredDate),
             location: geocoded.formattedAddress,
             latitude: geocoded.latitude,

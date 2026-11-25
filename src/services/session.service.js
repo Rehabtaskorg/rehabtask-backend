@@ -604,6 +604,7 @@ export const resubmitSession = async (sessionId, therapistId) => {
     }).catch((err) => {
         logger.error("[SessionService] Revision resubmitted email failed", { error: err.message });
     });
+    smsCustWorkSubmittedForReview(session.booking.customer, session.booking.id);
 
     return updatedSession;
 };
@@ -1243,9 +1244,12 @@ export const scheduleSession = async (sessionId, therapistId, scheduledDate) => 
         throw new BadRequestError("Only pending or scheduled sessions can be scheduled/rescheduled");
     }
 
-    // Validate date is in the future
     const proposedDate = new Date(scheduledDate);
-    if (proposedDate <= new Date()) {
+    if (Number.isNaN(proposedDate.getTime())) {
+        throw new BadRequestError("Scheduled date must be a valid date");
+    }
+    // New sessions must be in the future; EMR actual visit dates on scheduled sessions may be in the past.
+    if (session.status === SESSION_STATUS.PENDING_SCHEDULE && proposedDate <= new Date()) {
         throw new BadRequestError("Scheduled date must be in the future");
     }
 

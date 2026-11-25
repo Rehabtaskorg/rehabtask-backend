@@ -53,6 +53,42 @@ export const sendSms = async ({ to, body, requireDelivery = false }) => {
 };
 
 /**
+ * Load phone + smsOptIn when callers pass a partial profile (e.g. SAFE_SELECT
+ * without smsOptIn). Prefer the in-memory values when both fields are present.
+ *
+ * @param {"customer"|"therapist"} role
+ * @param {{ id?: string, phone?: string|null, smsOptIn?: boolean|null }|null|undefined} profile
+ * @returns {Promise<{ phone: string|null, smsOptIn: boolean }|null>}
+ */
+const resolveSmsProfile = async (role, profile) => {
+    if (!profile) return null;
+
+    if (typeof profile.smsOptIn === "boolean" && profile.phone !== undefined) {
+        return { phone: profile.phone, smsOptIn: profile.smsOptIn };
+    }
+
+    if (!profile.id) {
+        logger.warn("[SmsService] resolveSmsProfile missing profile.id — cannot refetch", { role });
+        return {
+            phone: profile.phone ?? null,
+            smsOptIn: Boolean(profile.smsOptIn),
+        };
+    }
+
+    if (role === "customer") {
+        return prisma.customerProfile.findUnique({
+            where: { id: profile.id },
+            select: { phone: true, smsOptIn: true },
+        });
+    }
+
+    return prisma.therapistProfile.findUnique({
+        where: { id: profile.id },
+        select: { phone: true, smsOptIn: true },
+    });
+};
+
+/**
  * Fire-and-forget dispatch for inline request/response triggers.
  * Never throws — callers are not async-aware.
  *
@@ -61,10 +97,44 @@ export const sendSms = async ({ to, body, requireDelivery = false }) => {
  * @param {string} triggerName
  */
 const dispatch = (profile, body, triggerName) => {
-    if (!profile?.smsOptIn || !profile?.phone) return;
+    if (!profile?.smsOptIn || !profile?.phone) {
+        logger.info(`[SmsService] ${triggerName} skipped`, {
+            hasPhone: Boolean(profile?.phone),
+            smsOptIn: Boolean(profile?.smsOptIn),
+        });
+        return;
+    }
     sendSms({ to: profile.phone, body }).catch((err) =>
         logger.error(`[SmsService] ${triggerName} failed`, { error: err.message })
     );
+};
+
+/**
+ * Resolve customer contact from DB if needed, then fire-and-forget SMS.
+ * @param {{ id?: string, phone?: string|null, smsOptIn?: boolean|null }|null|undefined} customerProfile
+ * @param {string} body
+ * @param {string} triggerName
+ */
+const dispatchCustomer = (customerProfile, body, triggerName) => {
+    resolveSmsProfile("customer", customerProfile)
+        .then((resolved) => dispatch(resolved, body, triggerName))
+        .catch((err) =>
+            logger.error(`[SmsService] ${triggerName} resolve failed`, { error: err.message })
+        );
+};
+
+/**
+ * Resolve therapist contact from DB if needed, then fire-and-forget SMS.
+ * @param {{ id?: string, phone?: string|null, smsOptIn?: boolean|null }|null|undefined} therapistProfile
+ * @param {string} body
+ * @param {string} triggerName
+ */
+const dispatchTherapist = (therapistProfile, body, triggerName) => {
+    resolveSmsProfile("therapist", therapistProfile)
+        .then((resolved) => dispatch(resolved, body, triggerName))
+        .catch((err) =>
+            logger.error(`[SmsService] ${triggerName} resolve failed`, { error: err.message })
+        );
 };
 
 /**
@@ -74,10 +144,17 @@ const dispatch = (profile, body, triggerName) => {
  *
  * @param {{ phone: string|null|undefined, smsOptIn: boolean|null|undefined }} profile
  * @param {string} body
+ * @param {string} [triggerName="dispatchAwaitable"]
  * @returns {Promise<boolean>}
  */
-const dispatchAwaitable = async (profile, body) => {
-    if (!profile?.smsOptIn || !profile?.phone) return false;
+const dispatchAwaitable = async (profile, body, triggerName = "dispatchAwaitable") => {
+    if (!profile?.smsOptIn || !profile?.phone) {
+        logger.info(`[SmsService] ${triggerName} skipped`, {
+            hasPhone: Boolean(profile?.phone),
+            smsOptIn: Boolean(profile?.smsOptIn),
+        });
+        return false;
+    }
     await sendSms({ to: profile.phone, body });
     return true;
 };
@@ -118,7 +195,7 @@ export const syncTwilioOptStatus = async (phone, optIn) => {
  * @param {string} requestId
  */
 export const smsTherDirectOfferReceived = (therapistProfile, requestId) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
         `You have a new direct service request on RehabTask. Open the app to review and respond: ${env.FRONTEND_URL}/therapist/requests/${requestId}`,
         "therDirectOfferReceived"
@@ -131,7 +208,7 @@ export const smsTherDirectOfferReceived = (therapistProfile, requestId) => {
  * @param {string} requestId
  */
 export const smsTherNearbyRequestAvailable = (therapistProfile, requestId) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
         `A new request is available near you on RehabTask. Open the app to review and submit an offer: ${env.FRONTEND_URL}/therapist/requests/${requestId}`,
         "therNearbyRequestAvailable"
@@ -144,7 +221,7 @@ export const smsTherNearbyRequestAvailable = (therapistProfile, requestId) => {
  * @param {string} bookingId
  */
 export const smsTherOfferAccepted = (therapistProfile, bookingId) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
         `Your offer was accepted on RehabTask. View the booking: ${env.FRONTEND_URL}/therapist/bookings/${bookingId}`,
         "therOfferAccepted"
@@ -156,7 +233,7 @@ export const smsTherOfferAccepted = (therapistProfile, bookingId) => {
  * @param {{ phone: string, smsOptIn: boolean }} therapistProfile
  */
 export const smsTherPaymentReleased = (therapistProfile) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
         `Your payment for a completed session has been released. Check your RehabTask account: ${env.FRONTEND_URL}/therapist/earnings`,
         "therPaymentReleased"
@@ -168,7 +245,7 @@ export const smsTherPaymentReleased = (therapistProfile) => {
  * @param {{ phone: string, smsOptIn: boolean }} therapistProfile
  */
 export const smsTherNewMessage = (therapistProfile) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
         `You have a new message on RehabTask. Open the app to reply: ${env.FRONTEND_URL}/therapist/messages`,
         "therNewMessage"
@@ -181,9 +258,9 @@ export const smsTherNewMessage = (therapistProfile) => {
  * @param {string} bookingId
  */
 export const smsTherRevisionRequested = (therapistProfile, bookingId) => {
-    dispatch(
+    dispatchTherapist(
         therapistProfile,
-        `A customer has requested changes to your session on RehabTask. Please review and set your revision date: ${env.FRONTEND_URL}/therapist/bookings/${bookingId}`,
+        `A customer has requested an extension on your session on RehabTask. Please review and set your due date: ${env.FRONTEND_URL}/therapist/bookings/${bookingId}`,
         "therRevisionRequested"
     );
 };
@@ -195,10 +272,12 @@ export const smsTherRevisionRequested = (therapistProfile, bookingId) => {
  * @param {string} bookingId
  * @returns {Promise<boolean>}
  */
-export const smsTherRevisionExpiringSoon = (therapistProfile, bookingId) => {
+export const smsTherRevisionExpiringSoon = async (therapistProfile, bookingId) => {
+    const resolved = await resolveSmsProfile("therapist", therapistProfile);
     return dispatchAwaitable(
-        therapistProfile,
-        `Reminder: your revision deadline expires in 24 hours on RehabTask. Please resubmit your session work: ${env.FRONTEND_URL}/therapist/bookings/${bookingId}`
+        resolved,
+        `Reminder: your extension deadline expires in 24 hours on RehabTask. Please resubmit your session work: ${env.FRONTEND_URL}/therapist/bookings/${bookingId}`,
+        "therRevisionExpiringSoon"
     );
 };
 
@@ -210,7 +289,7 @@ export const smsTherRevisionExpiringSoon = (therapistProfile, bookingId) => {
  * @param {string} requestId
  */
 export const smsCustOfferReceived = (customerProfile, requestId) => {
-    dispatch(
+    dispatchCustomer(
         customerProfile,
         `A therapist has submitted an offer on your RehabTask request. Review it now: ${env.FRONTEND_URL}/customer/requests/${requestId}`,
         "custOfferReceived"
@@ -223,9 +302,9 @@ export const smsCustOfferReceived = (customerProfile, requestId) => {
  * @param {string} bookingId
  */
 export const smsCustWorkSubmittedForReview = (customerProfile, bookingId) => {
-    dispatch(
+    dispatchCustomer(
         customerProfile,
-        `Your therapist has submitted a session for review on RehabTask. Please confirm or dispute within 72 hours: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
+        `Your therapist has submitted a session for review on RehabTask. Please confirm or request an extension within 72 hours: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
         "custWorkSubmittedForReview"
     );
 };
@@ -240,10 +319,12 @@ export const smsCustWorkSubmittedForReview = (customerProfile, bookingId) => {
  * @param {string} bookingId
  * @returns {Promise<boolean>}
  */
-export const smsCustWorkReviewExpiring = (customerProfile, bookingId) => {
+export const smsCustWorkReviewExpiring = async (customerProfile, bookingId) => {
+    const resolved = await resolveSmsProfile("customer", customerProfile);
     return dispatchAwaitable(
-        customerProfile,
-        `Reminder: your session review window closes in 24 hours on RehabTask. Payment will release automatically if no action is taken: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`
+        resolved,
+        `Reminder: your session review window closes in 24 hours on RehabTask. Payment will release automatically if no action is taken: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
+        "custWorkReviewExpiring"
     );
 };
 
@@ -252,7 +333,7 @@ export const smsCustWorkReviewExpiring = (customerProfile, bookingId) => {
  * @param {{ phone: string, smsOptIn: boolean }} customerProfile
  */
 export const smsCustNewMessage = (customerProfile) => {
-    dispatch(
+    dispatchCustomer(
         customerProfile,
         `You have a new message on RehabTask. Open the app to reply: ${env.FRONTEND_URL}/customer/messages`,
         "custNewMessage"
@@ -267,9 +348,9 @@ export const smsCustNewMessage = (customerProfile) => {
  */
 export const smsCustRevisionResponded = (customerProfile, bookingId, dueBy) => {
     const formattedDate = new Date(dueBy).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    dispatch(
+    dispatchCustomer(
         customerProfile,
-        `Your therapist will have your revision ready by ${formattedDate} on RehabTask: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
+        `Your therapist will have your extension ready by ${formattedDate} on RehabTask: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
         "custRevisionResponded"
     );
 };
@@ -282,9 +363,9 @@ export const smsCustRevisionResponded = (customerProfile, bookingId, dueBy) => {
  */
 export const smsCustRevisionExtended = (customerProfile, bookingId, newDueBy) => {
     const formattedDate = new Date(newDueBy).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    dispatch(
+    dispatchCustomer(
         customerProfile,
-        `Your therapist has extended their revision deadline to ${formattedDate} on RehabTask: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
+        `Your therapist has extended their due date to ${formattedDate} on RehabTask: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
         "custRevisionExtended"
     );
 };
@@ -296,9 +377,11 @@ export const smsCustRevisionExtended = (customerProfile, bookingId, newDueBy) =>
  * @param {string} bookingId
  * @returns {Promise<boolean>}
  */
-export const smsCustRevisionExpiringSoon = (customerProfile, bookingId) => {
+export const smsCustRevisionExpiringSoon = async (customerProfile, bookingId) => {
+    const resolved = await resolveSmsProfile("customer", customerProfile);
     return dispatchAwaitable(
-        customerProfile,
-        `Your therapist's revision deadline expires in 24 hours on RehabTask. Check your booking for updates: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`
+        resolved,
+        `Your therapist's extension deadline expires in 24 hours on RehabTask. Check your booking for updates: ${env.FRONTEND_URL}/customer/bookings/${bookingId}`,
+        "custRevisionExpiringSoon"
     );
 };
