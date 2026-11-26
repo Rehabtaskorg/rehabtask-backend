@@ -13,7 +13,11 @@ const preferredDateField = z.string()
 export const createRequestSchema = z.object({
     serviceType: z.string().trim().min(1, "Service type is required").max(100),
     description: z.string().trim().max(500).optional(),
-    specialInstructions: z.string().trim().min(10, "Special instructions must be at least 10 characters").max(1000),
+    specialInstructions: z
+        .string()
+        .trim()
+        .min(10, "Special instructions must be at least 10 characters")
+        .max(1000),
     preferredDate: preferredDateField,
     location: z.string().trim().min(1, "Location is required"),
     latitude: z.number({ coerce: true }),
@@ -22,11 +26,6 @@ export const createRequestSchema = z.object({
     visitType: z.string().trim().min(1).max(100).optional().nullable(),
     visitTypeId: z.string().uuid().optional().nullable(),
     emr: z.string().trim().min(1, "EMR system is required").max(100),
-    specialInstructions: z
-        .string()
-        .trim()
-        .min(10, "Special instructions must be at least 10 characters")
-        .max(1000),
     visitsPerWeek: z.number({ coerce: true }).int().min(1).max(7).optional().nullable(),
     numberOfWeeks: z.number({ coerce: true }).int().min(1).max(12).optional().nullable(),
     requestType: z.enum(["PUBLIC", "DIRECT"]).optional().default("PUBLIC"),
