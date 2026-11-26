@@ -13,6 +13,7 @@ const preferredDateField = z.string()
 export const createRequestSchema = z.object({
     serviceType: z.string().trim().min(1, "Service type is required").max(100),
     description: z.string().trim().max(500).optional(),
+    specialInstructions: z.string().trim().min(10, "Special instructions must be at least 10 characters").max(1000),
     preferredDate: preferredDateField,
     location: z.string().trim().min(1, "Location is required"),
     latitude: z.number({ coerce: true }),
