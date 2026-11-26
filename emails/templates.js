@@ -6,6 +6,26 @@ import {
     layout, heading, text, muted, button, hr, field,
     formatDate, formatCurrency, formatSessionType, formatTherapistName, customerFields, FRONTEND_URL
 } from './layout.js';
+import { escapeHtml, subjectSafe } from '../src/utils/helpers.js';
+
+export const chatLead = ({ reference, roleLabel, name, email, phone, context, category, accountId }) => ({
+    subject: `[${reference}] ${subjectSafe(category || 'Enquiry')} - ${subjectSafe(name)}`,
+    html: layout(`
+        ${heading('New enquiry from the website chat')}
+        ${field('Ticket Reference', escapeHtml(reference))}
+        ${field('User Type', escapeHtml(roleLabel))}
+        ${field('Name', escapeHtml(name))}
+        ${field('Contact Email', escapeHtml(email))}
+        ${phone ? field('Phone', escapeHtml(phone)) : ''}
+        ${category ? field('Category', escapeHtml(category)) : ''}
+        ${accountId ? field('Account', escapeHtml(accountId)) : ''}
+        ${hr()}
+        ${field('Summary', escapeHtml(context))}
+        ${field('Source', 'Alex Chat Widget')}
+        ${hr()}
+        ${muted('Reply to this email to reach them directly. Nothing from this chat is stored.')}
+    `),
+});
 
 // Therapist Welcome (sent on account creation, before onboarding)
 export const therapistWelcome = ({ therapist }) => ({

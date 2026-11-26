@@ -1,4 +1,4 @@
-import { OFFER_STATUS, BOOKING_STATUS } from "../utils/constants.js";
+import { OFFER_STATUS, BOOKING_STATUS, DEFAULT_OFFER_EXPIRY_HOURS } from "../utils/constants.js";
 import { THERAPIST_SAFE_SELECT, therapistSelectFor, hasContactAccessByProfileId } from "../utils/therapistContactAccess.js";
 import { prisma } from "../config/prisma.js";
 import { addHours } from "date-fns";
@@ -71,7 +71,7 @@ export const createOffer = async (therapistId, data) => {
         resolvedAttemptedVisitRate = rate;
     }
 
-    const expiresAt = addHours(new Date(), parseInt(process.env.OFFER_EXPIRY_HOURS || "48", 10));
+    const expiresAt = addHours(new Date(), parseInt(process.env.OFFER_EXPIRY_HOURS || String(DEFAULT_OFFER_EXPIRY_HOURS), 10));
 
     const offer = await prisma.offer.create({
         data: {
@@ -265,7 +265,7 @@ export const reviseOffer = async (therapistId, offerId, data) => {
     }
 
     // Reset expiry from now
-    const expiresAt = addHours(new Date(), parseInt(process.env.OFFER_EXPIRY_HOURS || "48", 10));
+    const expiresAt = addHours(new Date(), parseInt(process.env.OFFER_EXPIRY_HOURS || String(DEFAULT_OFFER_EXPIRY_HOURS), 10));
 
     let nextAttemptedVisitRate;
     let attemptedRateWasCapped = false;
