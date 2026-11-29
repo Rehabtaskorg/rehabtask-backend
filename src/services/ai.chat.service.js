@@ -39,19 +39,12 @@ const askedForAPerson = (messages) => {
 const CLEAR_DECLINE =
     /^(no|nope|nah|no thanks|no thank you|not now|not right now|maybe later|later|i'm good|im good|i am good|no need)\b[\s.!,]*$/;
 
-const CONVERSATION_CLOSER =
-    /^(ok|okay|k|kk|cool|got it|great|thanks|thank you|thx|ty|alright|alrighty|sounds good|perfect|no problem|that's fine|thats fine|fine|awesome|nice)\b[\s.!,]*$/;
-
 const isClearDecline = (messages) =>
     CLEAR_DECLINE.test(messages.at(-1)?.content?.toLowerCase().trim() ?? "");
-
-const isConversationCloser = (messages) =>
-    CONVERSATION_CLOSER.test(messages.at(-1)?.content?.toLowerCase().trim() ?? "");
 
 const resolveHandover = ({ messages, reply, handoverArranged }) => {
     if (isClearDecline(messages)) return false;
     if (reply.includes(CONTACT_MARKER)) return true;
-    if (handoverArranged && isConversationCloser(messages)) return false;
     return handoverArranged || askedForAPerson(messages);
 };
 
