@@ -14,6 +14,8 @@ import {
     triggerReviewExpirySms,
     triggerRevisionExpirySms,
     triggerPendingPaymentExpiry,
+    triggerVisitAutoRelease,
+    triggerVisitDeadlineReminders,
 } from "../controllers/jobs.controller.js";
 
 const router = Router();
@@ -33,5 +35,8 @@ router.post("/purge-webhook-events", triggerPurgeWebhookEvents);
 router.post("/review-expiry-sms", triggerReviewExpirySms);
 router.post("/revision-expiry-sms", triggerRevisionExpirySms);
 router.post("/pending-payment-expiry", triggerPendingPaymentExpiry);
+// Cloud Scheduler: visit-auto-release every 15 min, visit-deadline-reminders hourly.
+router.post("/visit-auto-release", triggerVisitAutoRelease);
+router.post("/visit-deadline-reminders", triggerVisitDeadlineReminders);
 
 export default router;

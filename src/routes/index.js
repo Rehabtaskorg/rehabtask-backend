@@ -26,6 +26,7 @@ import subscriptionRoutes from "./subscription.routes.js";
 import visitTypeRoutes from "./visitType.routes.js";
 import publicRequestRoutes from "./publicRequest.routes.js";
 import customerRoutes from "./customer.routes.js";
+import visitRoutes from "./visit.routes.js";
 
 const router = express.Router();
 
@@ -55,5 +56,7 @@ router.use("/subscriptions", subscriptionRoutes);
 router.use("/visit-types", visitTypeRoutes);
 router.use("/public", publicRequestRoutes);
 router.use("/customers", customerRoutes);
+// Visit verification spans /bookings/:id/visits, /visits/* and /agencies/*.
+router.use("/", visitRoutes);
 
 export default router;
