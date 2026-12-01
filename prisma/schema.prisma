@@ -37,6 +37,10 @@ model User {
   agreementAcceptances       UnifiedAgreementAcceptance[]
   securitySettings           UserSecuritySettings?
   twoFactorChallenges        TwoFactorChallenge[]
+  notificationPreference     UserNotificationPreference?
+  notificationLogs           NotificationLog[]
+  submittedVisitLogs         VisitLog[]           @relation("VisitLogSubmittedBy")
+  verifiedVisitLogs          VisitLog[]           @relation("VisitLogVerifiedBy")
 
   @@index([email])
   @@index([role, isActive])
@@ -248,6 +252,7 @@ model VisitType {
   offers          Offer[]
   therapyRequests TherapyRequest[]
   bookings        Booking[]
+  visitLogs       VisitLog[]
 
   @@index([discipline, isActive])
   @@index([discipline, customerVisible, isActive])
@@ -485,6 +490,11 @@ model Booking {
   review                   Review?
   disputes                 Dispute[]
   customerRefunds          CustomerRefund[]
+  // Soft reference to the most recently submitted visit log - drives the
+  // booking timeline without scanning every visit log.
+  latestVisitLogId         String?          @map("latest_visit_log_id") @db.Uuid
+  latestVisitLog           VisitLog?        @relation("BookingLatestVisitLog", fields: [latestVisitLogId], references: [id], onDelete: SetNull)
+  visitLogs                VisitLog[]       @relation("BookingVisitLogs")
 
   @@index([customerId, status, scheduledDate])
   @@index([patientId, status, scheduledDate])
@@ -532,6 +542,7 @@ model Session {
   booking         Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   payout          SessionPayout?
   customerRefunds CustomerRefund[]
+  visitLog        VisitLog?
 
   @@index([bookingId])
   @@index([status, completedAt])
@@ -1165,4 +1176,120 @@ model UnifiedAgreementAcceptance {
   @@unique([userId, agreementVersion])
   @@index([userId])
   @@map("unified_agreement_acceptances")
+}
+
+// ─── EMR Visit Verification ───────────────────────────────────────────────
+// A therapist logs each delivered visit; the agency verifies it, which
+// releases that session's share of escrow. One visit log per session -
+// corrections edit the row in place and every transition is recorded in the
+// append-only visit_verification_logs table.
+
+model VisitLog {
+  id                            String                  @id @default(uuid()) @db.Uuid
+  bookingId                     String                  @map("booking_id") @db.Uuid
+  sessionId                     String                  @unique @map("session_id") @db.Uuid
+  visitType                     String                  @map("visit_type") @db.VarChar(100)
+  visitTypeId                   String?                 @map("visit_type_id") @db.Uuid
+  actualVisitDate               DateTime                @map("actual_visit_date") @db.Timestamptz(3)
+  expectedVisitDate             DateTime?               @map("expected_visit_date") @db.Timestamptz(3)
+  durationMinutes               Int                     @map("duration_minutes")
+  emrReferenceId                String?                 @map("emr_reference_id") @db.VarChar(100)
+  notes                         String                  @db.Text
+  checkInAt                     DateTime?               @map("check_in_at") @db.Timestamptz(3)
+  checkInLatitude               Decimal?                @map("check_in_latitude") @db.Decimal(10, 8)
+  checkInLongitude              Decimal?                @map("check_in_longitude") @db.Decimal(11, 8)
+  verificationStatus            VisitVerificationStatus @default(PENDING_AGENCY_VERIFICATION) @map("verification_status")
+  reviewDeadline                DateTime?               @map("review_deadline") @db.Timestamptz(3)
+  correctionReason              String?                 @map("correction_reason") @db.VarChar(50)
+  correctionNotes               String?                 @map("correction_notes") @db.Text
+  correctionRequestedAt         DateTime?               @map("correction_requested_at") @db.Timestamptz(3)
+  resubmissionCount             Int                     @default(0) @map("resubmission_count")
+  extensionStatus               VisitExtensionStatus    @default(NONE) @map("extension_status")
+  extensionReason               String?                 @map("extension_reason") @db.VarChar(500)
+  extensionRequestedAt          DateTime?               @map("extension_requested_at") @db.Timestamptz(3)
+  extensionRespondedAt          DateTime?               @map("extension_responded_at") @db.Timestamptz(3)
+  extensionCount                Int                     @default(0) @map("extension_count")
+  approachingDeadlineNotifiedAt DateTime?               @map("approaching_deadline_notified_at") @db.Timestamptz(3)
+  submittedBy                   String                  @map("submitted_by") @db.VarChar(128)
+  submittedAt                   DateTime                @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  verifiedBy                    String?                 @map("verified_by") @db.VarChar(128)
+  verifiedAt                    DateTime?               @map("verified_at") @db.Timestamptz(3)
+  releasedAt                    DateTime?               @map("released_at") @db.Timestamptz(3)
+  createdAt                     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                     DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking           Booking                @relation("BookingVisitLogs", fields: [bookingId], references: [id], onDelete: Cascade)
+  session           Session                @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  visitTypeRef      VisitType?             @relation(fields: [visitTypeId], references: [id])
+  submitter         User                   @relation("VisitLogSubmittedBy", fields: [submittedBy], references: [id])
+  verifier          User?                  @relation("VisitLogVerifiedBy", fields: [verifiedBy], references: [id])
+  verificationLogs  VisitVerificationLog[]
+  latestForBookings Booking[]              @relation("BookingLatestVisitLog")
+
+  // A partial index on review_deadline WHERE verification_status =
+  // 'PENDING_AGENCY_VERIFICATION' also exists - hand-written in the migration
+  // because Prisma cannot express partial indexes.
+  @@index([bookingId, verificationStatus, reviewDeadline])
+  @@index([verificationStatus, submittedAt])
+  @@map("visit_logs")
+}
+
+/// Append-only audit trail - UPDATE/DELETE are blocked by a DB trigger.
+model VisitVerificationLog {
+  id         String                   @id @default(uuid()) @db.Uuid
+  visitLogId String                   @map("visit_log_id") @db.Uuid
+  bookingId  String                   @map("booking_id") @db.Uuid
+  action     String                   @db.VarChar(50)
+  fromStatus VisitVerificationStatus? @map("from_status")
+  toStatus   VisitVerificationStatus? @map("to_status")
+  actorId    String?                  @map("actor_id") @db.VarChar(128)
+  actorRole  String                   @map("actor_role") @db.VarChar(20)
+  details    Json?
+  createdAt  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  visitLog VisitLog @relation(fields: [visitLogId], references: [id], onDelete: Cascade)
+
+  @@index([visitLogId, createdAt])
+  @@index([bookingId, createdAt])
+  @@map("visit_verification_logs")
+}
+
+model UserNotificationPreference {
+  userId       String   @id @map("user_id") @db.VarChar(128)
+  emailEnabled Boolean  @default(true) @map("email_enabled")
+  smsEnabled   Boolean  @default(true) @map("sms_enabled")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_notification_preferences")
+}
+
+model NotificationLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String?  @map("user_id") @db.VarChar(128)
+  eventType    String   @map("event_type") @db.VarChar(50)
+  channel      String   @db.VarChar(10)
+  status       String   @db.VarChar(20)
+  payload      Json?
+  errorMessage String?  @map("error_message") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, eventType, createdAt], map: "idx_notification_logs_user_event")
+  @@map("notification_logs")
+}
+
+enum VisitVerificationStatus {
+  PENDING_AGENCY_VERIFICATION
+  NEEDS_CORRECTION
+  APPROVED
+  AUTO_RELEASED
+  CANCELLED
+}
+
+enum VisitExtensionStatus {
+  NONE
+  PENDING
+  APPROVED
+  DENIED
 }

@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { calculateReviewDeadline, addBusinessDays, formatRemaining } from "../src/utils/visitDeadline.js";
+import { submitVisitSchema, verifyVisitSchema, respondExtensionSchema } from "../src/validators/visit.schema.js";
+
+const iso = (d) => d.toISOString();
+
+test("review deadline counts business days from submission", () => {
+    // Mon 10:00 → Thu 10:00
+    assert.equal(iso(calculateReviewDeadline("2026-11-23T09:00:00Z", "2026-11-23T10:00:00Z", 3)), "2026-11-26T10:00:00.000Z");
+});
+
+test("review deadline skips the weekend", () => {
+    // Thu 10:00 + 3 business days → Tue 10:00
+    assert.equal(iso(calculateReviewDeadline("2026-11-26T08:00:00Z", "2026-11-26T10:00:00Z", 3)), "2026-12-01T10:00:00.000Z");
+});
+
+test("a weekend submission starts the clock on Monday 00:00 UTC", () => {
+    // Sat → Mon 00:00 → Thu 00:00
+    assert.equal(iso(calculateReviewDeadline("2026-11-27T15:00:00Z", "2026-11-28T18:00:00Z", 3)), "2026-12-03T00:00:00.000Z");
+});
+
+test("late logging still gives the agency a full window (smart start)", () => {
+    const deadline = calculateReviewDeadline("2026-11-02T10:00:00Z", "2026-11-23T10:00:00Z", 3);
+    assert.equal(iso(deadline), "2026-11-26T10:00:00.000Z");
+});
+
+test("the clock never starts before the visit itself", () => {
+    // Visit timestamp later than submission (device clock skew) → start from visit
+    assert.equal(iso(calculateReviewDeadline("2026-11-23T10:03:00Z", "2026-11-23T10:00:00Z", 1)), "2026-11-24T10:03:00.000Z");
+});
+
+test("addBusinessDays handles Friday", () => {
+    assert.equal(iso(addBusinessDays(new Date("2026-11-27T12:00:00Z"), 1)), "2026-11-30T12:00:00.000Z");
+});
+
+test("formatRemaining", () => {
+    const now = new Date("2026-11-23T00:00:00Z");
+    assert.equal(formatRemaining(new Date("2026-11-25T04:00:00Z"), now), "2 days 4 hours");
+    assert.equal(formatRemaining(new Date("2026-11-23T01:00:00Z"), now), "1 hour");
+    assert.equal(formatRemaining(new Date("2026-11-23T00:10:00Z"), now), "10 minutes");
+    assert.equal(formatRemaining(new Date("2026-11-22T00:00:00Z"), now), "overdue");
+    assert.equal(formatRemaining(null, now), null);
+});
+
+const validVisit = {
+    visitType: "PT Follow-up",
+    actualVisitDate: "2026-11-23T10:00:00Z",
+    durationMinutes: "45",
+    notes: "Gait training, home exercise program reviewed.",
+};
+
+test("submit schema accepts a minimal visit and coerces types", () => {
+    const parsed = submitVisitSchema.parse(validVisit);
+    assert.equal(parsed.durationMinutes, 45);
+    assert.ok(parsed.actualVisitDate instanceof Date);
+});
+
+test("submit schema requires duration and meaningful notes", () => {
+    assert.equal(submitVisitSchema.safeParse({ ...validVisit, durationMinutes: undefined }).success, false);
+    assert.equal(submitVisitSchema.safeParse({ ...validVisit, notes: "ok" }).success, false);
+});
+
+test("verify schema: correction needs a reason, OTHER needs notes", () => {
+    assert.equal(verifyVisitSchema.safeParse({ action: "APPROVE" }).success, true);
+    assert.equal(verifyVisitSchema.safeParse({ action: "REQUEST_CORRECTION" }).success, false);
+    assert.equal(verifyVisitSchema.safeParse({ action: "REQUEST_CORRECTION", reason: "OTHER" }).success, false);
+    assert.equal(verifyVisitSchema.safeParse({ action: "REQUEST_CORRECTION", reason: "OTHER", notes: "Wrong patient" }).success, true);
+    assert.equal(verifyVisitSchema.safeParse({ action: "REQUEST_CORRECTION", reason: "WRONG_VISIT_DATE" }).success, true);
+});
+
+test("respond-extension schema only allows APPROVE/DENY", () => {
+    assert.equal(respondExtensionSchema.safeParse({ response: "APPROVE" }).success, true);
+    assert.equal(respondExtensionSchema.safeParse({ response: "MAYBE" }).success, false);
+});
