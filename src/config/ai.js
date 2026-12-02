@@ -4,7 +4,7 @@ const MAX_OUTPUT_TOKENS = 500;
 
 export const AI_CONFIG = Object.freeze({
     provider: process.env.AI_PROVIDER || "stub",
-    model: process.env.AI_MODEL || "grok-4.3",
+    model: process.env.AI_MODEL || "grok-4.7",
     baseUrl: process.env.XAI_BASE_URL || "https://api.x.ai/v1",
     apiKey: process.env.XAI_API_KEY || null,
 
