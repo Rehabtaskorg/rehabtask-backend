@@ -215,6 +215,7 @@ const callGrok = async ({ messages, systemPrompt, onChunk, signal }) => {
             body: JSON.stringify({
                 model: AI_CONFIG.model,
                 max_tokens: AI_CONFIG.maxOutputTokens,
+                reasoning_effort: AI_CONFIG.reasoningEffort,
                 stream: Boolean(onChunk),
                 ...(onChunk && { stream_options: { include_usage: true } }),
                 messages: [
