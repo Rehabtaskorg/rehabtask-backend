@@ -9,6 +9,7 @@ import {
     searchTherapists as searchTherapistsService,
     getTherapistPublicProfile as getTherapistPublicProfileService,
     getTherapistReviews as getTherapistReviewsService,
+    getTherapistPublicDocumentSignedUrl as getTherapistPublicDocumentSignedUrlService,
 } from "../services/therapist.service.js";
 
 // Private controllers
@@ -128,7 +129,17 @@ const getTherapistReviewsController = async (req, res, next) => {
     } catch (error) {
         next(error);
     }
-}
+};
+
+const getTherapistPublicDocumentController = async (req, res, next) => {
+    try {
+        const { therapistId, documentId } = req.params;
+        const result = await getTherapistPublicDocumentSignedUrlService(therapistId, documentId);
+        res.status(200).json({ success: true, data: result });
+    } catch (error) {
+        next(error);
+    }
+};
 
 const getPlatformStatsController = async (req, res, next) => {
     try {
@@ -149,5 +160,6 @@ export {
     searchTherapistsController,
     getTherapistPublicProfileController,
     getTherapistReviewsController,
+    getTherapistPublicDocumentController,
     getPlatformStatsController,
 }

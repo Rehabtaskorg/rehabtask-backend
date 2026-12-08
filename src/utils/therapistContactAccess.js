@@ -12,6 +12,7 @@ export const CUSTOMER_SAFE_SELECT = {
     fullName: true,
     agencyName: true,
     phone: true,
+    smsOptIn: true,
     billingEmail: true,
     user: { select: { id: true, email: true } },
 };
@@ -32,6 +33,7 @@ export const THERAPIST_SAFE_SELECT = {
     yearsOfExperience: true,
     yearsInHomeHealth: true,
     professionalSummary: true,
+    emr: true,
     ratePerVisit: true,
     attemptedVisitRate: true,
     evaluationRate: true,

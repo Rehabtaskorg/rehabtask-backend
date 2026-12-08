@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { US_STATE_CODES } from "../utils/constants.js";
 
+const emrField = z
+    .array(z.string().trim().min(1).max(100, "Each EMR system must be 100 characters or less"))
+    .max(5, "You can list up to 5 EMR systems")
+    .optional();
+
 export const updateProfileSchema = z.object({
     fullName: z
         .string()
@@ -23,6 +28,7 @@ export const updateProfileSchema = z.object({
         .max(500, "Specialization must be 500 characters or less")
         .optional()
         .nullable(),
+    emr: emrField,
     profilePhotoUrl: z.string().url("Invalid URL format").nullable().optional(),
     ratePerVisit: z.coerce
         .number()
@@ -207,6 +213,11 @@ export const searchTherapistsSchema = z.object({
 
 export const therapistIdParamSchema = z.object({
     therapistId: z.string().min(1, "Invalid therapist ID"),
+});
+
+export const publicTherapistDocumentParamSchema = z.object({
+    therapistId: z.string().uuid("Invalid therapist ID"),
+    documentId: z.string().uuid("Invalid document ID"),
 });
 
 export const reviewsPaginationSchema = z.object({

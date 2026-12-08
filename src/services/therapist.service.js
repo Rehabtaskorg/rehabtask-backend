@@ -1,4 +1,4 @@
-import { APPROVAL_STATUS, PROFILE_IMAGES_BUCKET, SESSION_STATUS, THERAPIST_ATTRIBUTE_CATEGORIES, USER_ROLES } from "../utils/constants.js";
+import { APPROVAL_STATUS, PROFILE_IMAGES_BUCKET, SESSION_STATUS, THERAPIST_ATTRIBUTE_CATEGORIES, THERAPIST_DOCUMENT_TYPE_LABELS, THERAPIST_PUBLIC_DOCUMENT_TYPES, USER_ROLES } from "../utils/constants.js";
 import { hasContactAccessByUserId } from "../utils/therapistContactAccess.js";
 import { prisma, withAdminAccess } from "../config/prisma.js";
 import { NotFoundError, BadRequestError, ValidationError, AuthorizationError } from "../utils/errors.js";
@@ -8,6 +8,8 @@ import { logger } from "../config/logger.js";
 import { THERAPIST_FIELD_POLICY, partitionByPolicy } from "../utils/fieldPolicy.js";
 import { buildReReviewPayload, buildReviewRestartPayload, recordReReview } from "../utils/reReview.js";
 import { deleteFileFromStorage, getProfilePhotoPath } from "./upload.service.js";
+import { getSignedUrl } from "./storage.service.js";
+import { normalizeEmrSystems } from "../utils/emr.js";
 
 export const getTherapistProfile = async (userId) => {
     const [therapist, completedSessionCount, reviewStats] = await Promise.all([
@@ -48,6 +50,7 @@ export const getTherapistProfile = async (userId) => {
     return {
         ...therapist,
         user: undefined,
+        emr: therapist.emr ?? [],
         email: therapist.user?.email ?? null,
         specialties: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.SPECIALTY] ?? [],
         languages: attrsByCategory[THERAPIST_ATTRIBUTE_CATEGORIES.LANGUAGE] ?? [],
@@ -146,6 +149,10 @@ export const updateTherapistProfile = async (userId, data) => {
         writable,
         THERAPIST_FIELD_POLICY
     );
+
+    if (writable.emr !== undefined) {
+        writable.emr = normalizeEmrSystems(writable.emr);
+    }
 
     const updated = await withAdminAccess(async (tx) => {
         return tx.therapistProfile.update({
@@ -546,6 +553,21 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
                 workAreas: true,
                 availability: true,
                 reviews: { select: { rating: true } },
+                licenseDocuments: {
+                    where: {
+                        isDeleted: false,
+                        documentType: { in: [...THERAPIST_PUBLIC_DOCUMENT_TYPES] },
+                    },
+                    orderBy: { uploadedAt: "desc" },
+                    select: {
+                        id: true,
+                        documentType: true,
+                        fileName: true,
+                        fileSize: true,
+                        mimeType: true,
+                        uploadedAt: true,
+                    },
+                },
             },
         }),
         prisma.session.count({
@@ -578,6 +600,16 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         attrsByCategory[attr.category].push(attr.value);
     }
 
+    const documents = therapist.licenseDocuments.map((doc) => ({
+        id: doc.id,
+        documentType: doc.documentType,
+        title: THERAPIST_DOCUMENT_TYPE_LABELS[doc.documentType] || doc.documentType,
+        fileName: doc.fileName,
+        fileSize: doc.fileSize,
+        mimeType: doc.mimeType,
+        uploadedAt: doc.uploadedAt,
+    }));
+
     return {
         id: therapist.id,
         userId: therapist.userId,
@@ -591,6 +623,7 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         primaryLicenseType: therapist.primaryLicenseType,
         ...(viewerRole === USER_ROLES.CUSTOMER && { npiNumber: therapist.npiNumber }),
         professionalSummary: therapist.professionalSummary,
+        emr: therapist.emr ?? [],
         ratePerVisit: therapist.ratePerVisit,
         attemptedVisitRate: therapist.attemptedVisitRate,
         evaluationRate: therapist.evaluationRate,
@@ -615,6 +648,7 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
             radiusMiles: wa.radiusMiles,
         })),
         availability: therapist.availability,
+        documents,
         stats: {
             completedVisits: completedVisitCount,
             averageRating,
@@ -623,6 +657,56 @@ export const getTherapistPublicProfile = async (therapistId, viewerUserId = null
         },
         averageRating,
         reviewCount,
+    };
+};
+
+const PUBLIC_DOCUMENT_SIGNED_URL_TTL_SECONDS = 60;
+
+/**
+ * Issue a short-lived signed URL for a public-safe therapist document.
+ * Only license / insurance / HIPAA certificate files on approved profiles.
+ *
+ * @param {string} therapistId
+ * @param {string} documentId
+ * @returns {Promise<{signedUrl: string, expiresIn: number, fileName: string, fileSize: number, title: string}>}
+ */
+export const getTherapistPublicDocumentSignedUrl = async (therapistId, documentId) => {
+    const document = await prisma.licenseDocument.findFirst({
+        where: {
+            id: documentId,
+            therapistId,
+            isDeleted: false,
+            documentType: { in: [...THERAPIST_PUBLIC_DOCUMENT_TYPES] },
+            therapist: {
+                approvalStatus: APPROVAL_STATUS.APPROVED,
+                user: { isActive: true },
+            },
+        },
+        select: {
+            fileName: true,
+            fileSize: true,
+            documentType: true,
+            bucket: true,
+            documentUrl: true,
+        },
+    });
+
+    if (!document) {
+        throw new NotFoundError("Document not found");
+    }
+
+    const { signedUrl } = await getSignedUrl(
+        document.bucket,
+        document.documentUrl,
+        PUBLIC_DOCUMENT_SIGNED_URL_TTL_SECONDS
+    );
+
+    return {
+        signedUrl,
+        expiresIn: PUBLIC_DOCUMENT_SIGNED_URL_TTL_SECONDS,
+        fileName: document.fileName,
+        fileSize: document.fileSize,
+        title: THERAPIST_DOCUMENT_TYPE_LABELS[document.documentType] || document.documentType,
     };
 };
 

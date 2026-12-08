@@ -87,17 +87,19 @@ const THERAPIST_INTERNAL_CODES = new Set([
     "PTAV",
     "OTAV",
     "STAV",
-    "PTFA",
-    "OTFA",
     "PTDN",
     "OTDN",
     "STDN",
 ]);
 
+/** Assistant follow-ups must stay customer-visible for OT/PT request creation. */
+const CUSTOMER_VISIBLE_ASSISTANT_CODES = new Set(["PTFA", "OTFA"]);
+
 /**
  * Upserts the catalog from VISIT_TYPES. name/discipline/sortOrder are fully
  * synced on every run. isActive/customerVisible are only set when a row is
- * first created; existing rows keep their admin-managed values.
+ * first created; existing rows keep their admin-managed values — except
+ * PTFA/OTFA, which are always forced customer-visible.
  */
 export const seedVisitTypes = async () => {
     let created = 0;
@@ -107,9 +109,18 @@ export const seedVisitTypes = async () => {
         const isEvaluation = vt.isEvaluation ?? false;
         const existing = await prisma.visitType.findUnique({ where: { code: vt.code } });
         if (existing) {
+            const data = {
+                name: vt.name,
+                discipline: vt.discipline,
+                sortOrder: vt.sortOrder,
+                isEvaluation,
+            };
+            if (CUSTOMER_VISIBLE_ASSISTANT_CODES.has(vt.code)) {
+                data.customerVisible = true;
+            }
             await prisma.visitType.update({
                 where: { code: vt.code },
-                data: { name: vt.name, discipline: vt.discipline, sortOrder: vt.sortOrder, isEvaluation },
+                data,
             });
             updated++;
             continue;
