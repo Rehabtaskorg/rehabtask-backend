@@ -297,3 +297,85 @@ export const US_STATE_CODES = [
     "NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT",
     "VA","WA","WV","WI","WY",
 ];
+// ─── EMR Visit Verification ────────────────────────────────────────────────
+// Mirrors the VisitVerificationStatus / VisitExtensionStatus Prisma enums.
+export const VISIT_STATUS = Object.freeze({
+    PENDING: "PENDING_AGENCY_VERIFICATION",
+    NEEDS_CORRECTION: "NEEDS_CORRECTION",
+    APPROVED: "APPROVED",
+    AUTO_RELEASED: "AUTO_RELEASED",
+    CANCELLED: "CANCELLED",
+});
+
+export const VISIT_EXTENSION_STATUS = Object.freeze({
+    NONE: "NONE",
+    PENDING: "PENDING",
+    APPROVED: "APPROVED",
+    DENIED: "DENIED",
+});
+
+export const VISIT_VERIFY_ACTIONS = Object.freeze({
+    APPROVE: "APPROVE",
+    REQUEST_CORRECTION: "REQUEST_CORRECTION",
+});
+
+export const VISIT_EXTENSION_RESPONSES = Object.freeze({
+    APPROVE: "APPROVE",
+    DENY: "DENY",
+});
+
+export const VISIT_CORRECTION_REASONS = Object.freeze([
+    "WRONG_VISIT_DATE",
+    "WRONG_VISIT_TYPE",
+    "MISSING_EMR_REFERENCE",
+    "EMR_NOTE_NOT_FOUND",
+    "DURATION_MISMATCH",
+    "INCOMPLETE_NOTES",
+    "OTHER",
+]);
+
+/** Audit-trail action names written to visit_verification_logs. */
+export const VISIT_AUDIT_ACTIONS = Object.freeze({
+    SUBMITTED: "VISIT_SUBMITTED",
+    RESUBMITTED: "VISIT_RESUBMITTED",
+    APPROVED: "VISIT_APPROVED",
+    CORRECTION_REQUESTED: "CORRECTION_REQUESTED",
+    EXTENSION_REQUESTED: "EXTENSION_REQUESTED",
+    EXTENSION_APPROVED: "EXTENSION_APPROVED",
+    EXTENSION_DENIED: "EXTENSION_DENIED",
+    AUTO_RELEASED: "VISIT_AUTO_RELEASED",
+    CANCELLED: "VISIT_CANCELLED",
+    PAYOUT_RELEASED: "PAYOUT_RELEASED",
+    PAYOUT_FAILED: "PAYOUT_FAILED",
+});
+
+/** Event names used by visitNotification.service (notification matrix). */
+export const VISIT_NOTIFICATION_EVENTS = Object.freeze({
+    VISIT_SUBMITTED: "VISIT_SUBMITTED",
+    CORRECTION_REQUESTED: "CORRECTION_REQUESTED",
+    CORRECTION_RESUBMITTED: "CORRECTION_RESUBMITTED",
+    EXTENSION_REQUESTED: "EXTENSION_REQUESTED",
+    EXTENSION_RESPONDED: "EXTENSION_RESPONDED",
+    APPROACHING_DEADLINE: "APPROACHING_DEADLINE",
+    APPROVED_RELEASED: "APPROVED_RELEASED",
+    AUTO_RELEASED: "AUTO_RELEASED",
+});
+
+/** Agency review window, counted in business days (Mon–Fri, UTC). */
+export const VISIT_REVIEW_BUSINESS_DAYS = 3;
+/** Window given back to the agency after a corrected visit is resubmitted. */
+export const VISIT_RESUBMIT_REVIEW_BUSINESS_DAYS = 2;
+export const VISIT_EXTENSION_DAYS = 3;
+export const VISIT_MAX_EXTENSIONS = 2;
+/** Approaching-deadline alert fires once when the deadline is this close. */
+export const VISIT_APPROACHING_DEADLINE_MS = TIME_MS.TWENTY_FOUR_HOURS;
+/** A visit can't be logged more than this far in the past. */
+export const VISIT_MAX_BACKDATE_DAYS = 60;
+export const VISIT_MIN_DURATION_MINUTES = 5;
+export const VISIT_MAX_DURATION_MINUTES = 480;
+export const VISIT_MIN_NOTES_LENGTH = 10;
+/** Booking states in which a therapist may log a visit. */
+export const VISIT_SUBMITTABLE_BOOKING_STATUSES = Object.freeze([
+    BOOKING_STATUS.CONFIRMED,
+    BOOKING_STATUS.IN_PROGRESS,
+]);

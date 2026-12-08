@@ -19,8 +19,11 @@ export const runAutoConfirm = async () => {
     // ── Phase 1: Auto-confirm expired sessions ──────────────────────────
     const sessions = await prisma.session.findMany({
         where: {
-            status: "completed_by_therapist",
+            status: SESSION_STATUS.COMPLETED_BY_THERAPIST,
             completedAt: { lt: cutoff },
+            // Sessions logged through EMR visit verification are released by
+            // the visit-auto-release job on the visit's own review deadline.
+            visitLog: { is: null },
         },
         include: {
             booking: {

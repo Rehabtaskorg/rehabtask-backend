@@ -483,6 +483,7 @@ export const searchTherapists = async ({
             fullName: t.fullName,
             specialization: t.specialization,
             profilePhotoUrl: t.profilePhotoUrl,
+            hipaaAttested: t.hipaaAttested,
             yearsOfExperience: t.yearsOfExperience,
             primaryLicenseType: t.primaryLicenseType,
             professionalSummary: t.professionalSummary,

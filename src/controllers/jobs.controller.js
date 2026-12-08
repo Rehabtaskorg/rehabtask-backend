@@ -11,6 +11,7 @@ import { runPurgeWebhookEvents } from "../jobs/purgeWebhookEvents.js";
 import { runReviewExpirySms } from "../jobs/reviewExpirySms.js";
 import { runRevisionExpirySms } from "../jobs/revisionExpirySms.js";
 import { runPendingPaymentExpiry } from "../jobs/pendingPaymentExpiry.js";
+import { runVisitAutoRelease, runVisitDeadlineReminders } from "../jobs/visitVerification.js";
 import { logger } from "../config/logger.js";
 
 const runJob = (name, fn) => async (req, res) => {
@@ -37,3 +38,5 @@ export const triggerPurgeWebhookEvents = runJob("purge-webhook-events", runPurge
 export const triggerReviewExpirySms = runJob("review-expiry-sms", runReviewExpirySms);
 export const triggerRevisionExpirySms = runJob("revision-expiry-sms", runRevisionExpirySms);
 export const triggerPendingPaymentExpiry = runJob("pending-payment-expiry", runPendingPaymentExpiry);
+export const triggerVisitAutoRelease = runJob("visit-auto-release", runVisitAutoRelease);
+export const triggerVisitDeadlineReminders = runJob("visit-deadline-reminders", runVisitDeadlineReminders);
