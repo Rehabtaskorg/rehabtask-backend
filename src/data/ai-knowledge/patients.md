@@ -13,7 +13,12 @@ Your account is reviewed before you can book. You will be notified when it is ap
 
 ## How to find a therapist
 
-There are two ways:
+First you need an account. Sign up as a customer and choose "individual", provide your personal
+details and any required documents (such as a therapy order), and wait for the RehabTask team to
+review and approve your account. You will be notified when it is approved, and you can only start
+finding and booking a therapist once it is.
+
+Once your account is approved, there are two ways to find a therapist:
 
 **Browse and request directly** - search therapists by discipline, location and availability.
 Open a therapist's profile to see their experience, specialties, rates and reviews, then send
