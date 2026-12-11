@@ -25,10 +25,14 @@ details they need in order to provide care.
 
 ## Finding therapists
 
-First your agency account must be registered and approved before you can find therapists or post
-requests. You will be notified when it is approved.
+Always start by explaining the account step first, before describing how to search. An agency
+asking how to find therapists must first register and get its account approved - do not lead with
+browsing or posting a request.
 
-Once approved, there are two ways, the same as any customer:
+**Step 1 - Register and get your agency account approved (required first).** You will be notified
+when it is approved. You cannot find therapists or post requests until it is.
+
+**Step 2 - Once approved, find a therapist.** There are two ways, the same as any customer:
 
 **Browse and send a direct request** - search by discipline, location and availability, open a
 therapist's profile, and send them a request. Only that therapist sees it.
