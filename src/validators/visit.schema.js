@@ -17,7 +17,7 @@ const visitFields = {
     durationMinutes: z.coerce.number().int()
         .min(VISIT_MIN_DURATION_MINUTES, `Duration must be at least ${VISIT_MIN_DURATION_MINUTES} minutes`)
         .max(VISIT_MAX_DURATION_MINUTES, `Duration can't exceed ${VISIT_MAX_DURATION_MINUTES} minutes`),
-    emrReferenceId: z.string().trim().max(100).optional().nullable(),
+    emrReferenceId: z.string().trim().min(1, "EMR Reference ID is required").max(100),
     notes: z.string().trim().min(VISIT_MIN_NOTES_LENGTH, `Notes must be at least ${VISIT_MIN_NOTES_LENGTH} characters`).max(2000),
     checkIn: checkInSchema.optional(),
 };

@@ -923,15 +923,12 @@ export const markSessionAttempted = async (sessionId, userId, reason) => {
 
     const booking = session.booking;
 
-    const attemptedRate = booking.attemptedVisitRate != null
+    const rawAttemptedRate = booking.attemptedVisitRate != null
         ? parseFloat(booking.attemptedVisitRate)
-        : null;
-
-    if (attemptedRate == null || attemptedRate <= 0) {
-        throw new BadRequestError(
-            "Attempted visit rate is not configured for this booking. Use Mark Missed instead."
-        );
-    }
+        : 0;
+    const attemptedRate = Number.isFinite(rawAttemptedRate) && rawAttemptedRate > 0
+        ? rawAttemptedRate
+        : 0;
 
     const sessionRate = parseFloat(booking.rate);
     if (attemptedRate > sessionRate) {
@@ -975,40 +972,42 @@ export const markSessionAttempted = async (sessionId, userId, reason) => {
         throw new BadRequestError(`Failed to update session: ${err.message}`);
     }
 
-    let sessionPayout;
-    try {
-        sessionPayout = await releasePartialSessionPayout({
-            session: { id: session.id, sessionNumber: session.sessionNumber },
-            payment: { ...payment },
-            booking: {
-                id: booking.id,
-                therapist: booking.therapist,
-            },
-            amount: attemptedRate,
-        });
-    } catch (err) {
-        logger.error("[Session] Attempted-visit payout failed — reverting session status", {
-            sessionId,
-            error: err.message,
-        });
-        // Best-effort revert so the therapist can retry
-        await prisma.session.update({
-            where: { id: sessionId },
-            data: {
-                status: SESSION_STATUS.SCHEDULED,
-                attemptedBy: null,
-                attemptedReason: null,
-                attemptedAt: null,
-                attemptedRateCharged: null,
-            },
-        }).catch((revertErr) => {
-            logger.error("[Session] CRITICAL: Failed to revert session after payout failure", {
-                sessionId,
-                originalError: err.message,
-                revertError: revertErr.message,
+    let sessionPayout = null;
+    if (attemptedRate > 0) {
+        try {
+            sessionPayout = await releasePartialSessionPayout({
+                session: { id: session.id, sessionNumber: session.sessionNumber },
+                payment: { ...payment },
+                booking: {
+                    id: booking.id,
+                    therapist: booking.therapist,
+                },
+                amount: attemptedRate,
             });
-        });
-        throw new BadRequestError(`Failed to release attempted-visit payout: ${err.message}`);
+        } catch (err) {
+            logger.error("[Session] Attempted-visit payout failed — reverting session status", {
+                sessionId,
+                error: err.message,
+            });
+            // Best-effort revert so the therapist can retry
+            await prisma.session.update({
+                where: { id: sessionId },
+                data: {
+                    status: SESSION_STATUS.SCHEDULED,
+                    attemptedBy: null,
+                    attemptedReason: null,
+                    attemptedAt: null,
+                    attemptedRateCharged: null,
+                },
+            }).catch((revertErr) => {
+                logger.error("[Session] CRITICAL: Failed to revert session after payout failure", {
+                    sessionId,
+                    originalError: err.message,
+                    revertError: revertErr.message,
+                });
+            });
+            throw new BadRequestError(`Failed to release attempted-visit payout: ${err.message}`);
+        }
     }
 
     let customerRefund = null;
