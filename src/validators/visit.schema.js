@@ -45,6 +45,7 @@ export const verifyVisitSchema = z
         action: z.enum(Object.values(VISIT_VERIFY_ACTIONS)),
         reason: z.enum(VISIT_CORRECTION_REASONS).optional(),
         notes: z.string().trim().max(1000).optional().nullable(),
+        document: visitDocumentSchema.optional(),
     })
     .superRefine((body, ctx) => {
         if (body.action !== VISIT_VERIFY_ACTIONS.REQUEST_CORRECTION) return;
@@ -56,6 +57,7 @@ export const verifyVisitSchema = z
 
 export const requestExtensionSchema = z.object({
     reason: z.string().trim().max(500).optional().nullable(),
+    document: visitDocumentSchema.optional(),
 });
 
 export const respondExtensionSchema = z.object({

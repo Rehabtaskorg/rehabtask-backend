@@ -131,11 +131,23 @@ export const buildNotificationData = (visit, audience, extra = {}) => ({
  * derived status progression used by both UIs.
  * Raw GCS path/bucket stay server-side — clients use GET .../document.
  */
+const summarizeStoredDocument = (raw) => {
+    if (!raw || typeof raw !== "object") return null;
+    const fileName = raw.fileName ?? raw.documentFileName;
+    if (!fileName) return null;
+    return {
+        fileName,
+        mimeType: raw.mimeType ?? raw.documentMimeType ?? null,
+        fileSize: raw.fileSize ?? raw.documentFileSize ?? null,
+    };
+};
+
 export const serializeVisit = (visit) => {
     const isPending = visit.verificationStatus === VISIT_STATUS.PENDING;
     const {
         submitter, verifier,
         documentUrl, documentBucket, documentFileName, documentMimeType, documentFileSize,
+        agencySupportingDocument,
         ...rest
     } = visit;
     return {
@@ -143,6 +155,7 @@ export const serializeVisit = (visit) => {
         document: documentUrl
             ? { fileName: documentFileName, mimeType: documentMimeType, fileSize: documentFileSize }
             : null,
+        agencySupportingDocument: summarizeStoredDocument(agencySupportingDocument),
         submittedByName: submitter?.therapistProfile?.fullName ?? undefined,
         verifiedByName: verifier ? verifier.customerProfile?.agencyName ?? verifier.customerProfile?.fullName ?? null : undefined,
         remainingMs: isPending ? msUntilDeadline(visit.reviewDeadline) : null,

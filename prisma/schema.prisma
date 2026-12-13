@@ -1200,6 +1200,7 @@ model VisitLog {
   documentFileName              String?                 @map("document_file_name") @db.VarChar(255)
   documentMimeType              String?                 @map("document_mime_type") @db.VarChar(100)
   documentFileSize              Int?                    @map("document_file_size")
+  agencySupportingDocument      Json?                   @map("agency_supporting_document")
   checkInAt                     DateTime?               @map("check_in_at") @db.Timestamptz(3)
   checkInLatitude               Decimal?                @map("check_in_latitude") @db.Decimal(10, 8)
   checkInLongitude              Decimal?                @map("check_in_longitude") @db.Decimal(11, 8)

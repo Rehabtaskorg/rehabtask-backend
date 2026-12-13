@@ -383,6 +383,7 @@ export const VISIT_DOCUMENT_MIME_TYPES = Object.freeze([
     "image/png",
 ]);
 export const VISIT_DOCUMENTS_FOLDER = "visit-documents";
+export const VISIT_SUPPORTING_DOCUMENTS_FOLDER = "visit-supporting-documents";
 /** Booking states in which a therapist may log a visit. */
 export const VISIT_SUBMITTABLE_BOOKING_STATUSES = Object.freeze([
     BOOKING_STATUS.CONFIRMED,

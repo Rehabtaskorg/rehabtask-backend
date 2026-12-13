@@ -325,6 +325,7 @@ export const resubmitVisit = async (visitLogId, data, user) => {
             resubmissionCount: { increment: 1 },
             extensionStatus: VISIT_EXTENSION_STATUS.NONE,
             approachingDeadlineNotifiedAt: null,
+            agencySupportingDocument: null,
             submittedAt: now,
         });
         if (!won) throw new ConflictError("This visit is no longer awaiting correction. Please refresh.", "VISIT_CHANGED");
@@ -390,6 +391,7 @@ export const respondToExtension = async (visitLogId, response, user) => {
             {
                 extensionStatus: approved ? VISIT_EXTENSION_STATUS.APPROVED : VISIT_EXTENSION_STATUS.DENIED,
                 extensionRespondedAt: new Date(),
+                agencySupportingDocument: null,
                 ...(approved && { reviewDeadline: newDeadline, extensionCount: { increment: 1 }, approachingDeadlineNotifiedAt: null }),
             },
             { extensionStatus: VISIT_EXTENSION_STATUS.PENDING }

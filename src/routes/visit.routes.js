@@ -10,6 +10,7 @@ import {
 import {
     submitVisitController, listBookingVisitsController, getVisitController, resubmitVisitController,
     uploadVisitDocumentController, getVisitDocumentController,
+    uploadAgencySupportingDocumentController, getVisitSupportingDocumentController,
     verifyVisitController, requestExtensionController, respondExtensionController,
     listAgencyVisitsController, exportReconciliationController,
 } from "../controllers/visit.controller.js";
@@ -36,6 +37,15 @@ router.get("/bookings/:bookingId/visits", authenticate, validate(bookingIdParamS
 
 router.get("/visits/:visitLogId", authenticate, validate(visitLogIdParamSchema, "params"), getVisitController);
 router.get("/visits/:visitLogId/document", authenticate, validate(visitLogIdParamSchema, "params"), getVisitDocumentController);
+router.get("/visits/:visitLogId/supporting-document", authenticate, validate(visitLogIdParamSchema, "params"), getVisitSupportingDocumentController);
+router.post(
+    "/visits/:visitLogId/supporting-documents",
+    ...agency,
+    validate(visitLogIdParamSchema, "params"),
+    uploadDocumentMiddleware,
+    handleMulterError,
+    uploadAgencySupportingDocumentController
+);
 router.put("/visits/:visitLogId", ...therapist, withVisit(resubmitVisitSchema), resubmitVisitController);
 router.post("/visits/:visitLogId/verify", ...agency, withVisit(verifyVisitSchema), verifyVisitController);
 router.post("/visits/:visitLogId/request-extension", ...agency, withVisit(requestExtensionSchema), requestExtensionController);

@@ -2,6 +2,7 @@ import {
     submitVisit, resubmitVisit, respondToExtension,
     uploadVisitDocument, getVisitDocumentUrl,
     verifyVisit, requestExtension,
+    uploadAgencySupportingDocument, getVisitSupportingDocumentUrl,
     listBookingVisits, getVisitDetail, listAgencyVisits, exportReconciliationCsv,
 } from "../services/visitVerification/index.js";
 
@@ -25,6 +26,17 @@ export const uploadVisitDocumentController = handle(async (req, res) => {
 /** GET /visits/:visitLogId/document — signed URL for the attached visit document */
 export const getVisitDocumentController = handle(async (req, res) => {
     ok(res, await getVisitDocumentUrl(req.params.visitLogId, req.user));
+});
+
+/** POST /visits/:visitLogId/supporting-documents — agency attachment for correction / extension */
+export const uploadAgencySupportingDocumentController = handle(async (req, res) => {
+    const document = await uploadAgencySupportingDocument(req.params.visitLogId, req.file, req.user);
+    ok(res, document, 201, "Supporting document uploaded");
+});
+
+/** GET /visits/:visitLogId/supporting-document — agency correction / extension attachment */
+export const getVisitSupportingDocumentController = handle(async (req, res) => {
+    ok(res, await getVisitSupportingDocumentUrl(req.params.visitLogId, req.user));
 });
 
 /** POST /bookings/:bookingId/visits — therapist logs a visit */
