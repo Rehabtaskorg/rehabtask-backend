@@ -95,10 +95,14 @@ export const professionalProfileSchema = z.object({
         .max(5, "You can list up to 5 EMR systems")
         .optional(),
 
-    profilePhotoUrl: z
-        .string({ required_error: "A professional headshot is required" })
-        .min(1, "A professional headshot is required")
-        .url("Invalid profile photo URL"),
+    profilePhotoUrl: z.preprocess(
+        (value) => (value == null ? "" : value),
+        z
+            .string()
+            .trim()
+            .min(1, "A professional headshot is required")
+            .url("Invalid profile photo URL")
+    ),
 })
 
 export const credentialsSchema = z.object({
