@@ -96,9 +96,9 @@ export const professionalProfileSchema = z.object({
         .optional(),
 
     profilePhotoUrl: z
-        .url("Invalid profile photo URL")
-        .optional()
-        .nullable(),
+        .string({ required_error: "A professional headshot is required" })
+        .min(1, "A professional headshot is required")
+        .url("Invalid profile photo URL"),
 })
 
 export const credentialsSchema = z.object({
