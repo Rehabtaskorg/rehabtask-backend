@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateReviewDeadline, addBusinessDays, formatRemaining } from "../src/utils/visitDeadline.js";
-import { submitVisitSchema, verifyVisitSchema, respondExtensionSchema } from "../src/validators/visit.schema.js";
+import { submitVisitSchema, verifyVisitSchema, respondExtensionSchema, resubmitVisitSchema } from "../src/validators/visit.schema.js";
 
 const iso = (d) => d.toISOString();
 
@@ -43,22 +43,37 @@ test("formatRemaining", () => {
     assert.equal(formatRemaining(null, now), null);
 });
 
+const validDocument = {
+    path: "user-1/visit-documents/booking-1/note.pdf",
+    fileName: "note.pdf",
+    mimeType: "application/pdf",
+    fileSize: 12345,
+};
+
 const validVisit = {
     visitType: "PT Follow-up",
     actualVisitDate: "2026-11-23T10:00:00Z",
     durationMinutes: "45",
-    notes: "Gait training, home exercise program reviewed.",
+    document: validDocument,
 };
 
-test("submit schema accepts a minimal visit and coerces types", () => {
+test("submit schema accepts a minimal visit with document and coerces types", () => {
     const parsed = submitVisitSchema.parse(validVisit);
     assert.equal(parsed.durationMinutes, 45);
     assert.ok(parsed.actualVisitDate instanceof Date);
+    assert.equal(parsed.document.fileName, "note.pdf");
 });
 
-test("submit schema requires duration and meaningful notes", () => {
+test("submit schema requires duration and a visit document", () => {
     assert.equal(submitVisitSchema.safeParse({ ...validVisit, durationMinutes: undefined }).success, false);
-    assert.equal(submitVisitSchema.safeParse({ ...validVisit, notes: "ok" }).success, false);
+    assert.equal(submitVisitSchema.safeParse({ ...validVisit, document: undefined }).success, false);
+    assert.equal(submitVisitSchema.safeParse({ ...validVisit, document: { ...validDocument, mimeType: "text/plain" } }).success, false);
+});
+
+test("resubmit schema allows omitting document to keep the existing one", () => {
+    const { document: _ignored, ...withoutDoc } = validVisit;
+    assert.equal(resubmitVisitSchema.safeParse(withoutDoc).success, true);
+    assert.equal(resubmitVisitSchema.safeParse(validVisit).success, true);
 });
 
 test("verify schema: correction needs a reason, OTHER needs notes", () => {

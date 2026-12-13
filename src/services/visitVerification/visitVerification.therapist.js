@@ -1,14 +1,18 @@
 import { prisma } from "../../config/prisma.js";
 import { BadRequestError, NotFoundError, AuthorizationError, ConflictError } from "../../utils/errors.js";
 import {
-    BOOKING_STATUS, SESSION_STATUS, TIME_MS,
+    BOOKING_STATUS, SESSION_STATUS, TIME_MS, USER_ROLES,
     VISIT_STATUS, VISIT_EXTENSION_STATUS, VISIT_EXTENSION_RESPONSES, VISIT_AUDIT_ACTIONS,
     VISIT_NOTIFICATION_EVENTS as EVENTS,
     VISIT_REVIEW_BUSINESS_DAYS, VISIT_RESUBMIT_REVIEW_BUSINESS_DAYS, VISIT_EXTENSION_DAYS,
     VISIT_MAX_BACKDATE_DAYS, VISIT_SUBMITTABLE_BOOKING_STATUSES,
+    THERAPIST_DOCUMENTS_BUCKET, VISIT_DOCUMENTS_FOLDER, VISIT_DOCUMENT_MIME_TYPES, VISIT_DOCUMENT_MAX_BYTES,
 } from "../../utils/constants.js";
 import { calculateReviewDeadline } from "../../utils/visitDeadline.js";
 import { notifyVisitEvent } from "../visitNotification.service.js";
+import { buildDocumentPath, saveToGcs } from "../upload.service.js";
+import { getSignedUrl, deleteFileFromStorage } from "../storage.service.js";
+import { logger } from "../../config/logger.js";
 import {
     VISIT_INCLUDE, ACTOR_ROLE, loadVisitOrThrow, assertTherapistOwnsVisit, assertVisitStatus,
     recordVisitAudit, claimVisitTransition, buildNotificationData, serializeVisit,
@@ -42,6 +46,93 @@ const toCheckInData = (checkIn) =>
     checkIn
         ? { checkInAt: checkIn.at ?? new Date(), checkInLatitude: checkIn.latitude, checkInLongitude: checkIn.longitude }
         : {};
+
+/** Expected GCS path prefix for a therapist's visit docs on a booking. */
+const visitDocPrefix = (userId, bookingId) =>
+    `${userId}/${VISIT_DOCUMENTS_FOLDER}/${bookingId}/`;
+
+/**
+ * Validates that the client-supplied document path was uploaded by this therapist
+ * for this booking (prevents attaching arbitrary GCS objects).
+ */
+const assertDocumentOwned = (document, userId, bookingId) => {
+    if (!document?.path) throw new BadRequestError("A visit document is required.", "VISIT_DOCUMENT_REQUIRED");
+    const prefix = visitDocPrefix(userId, bookingId);
+    if (!document.path.startsWith(prefix)) {
+        throw new BadRequestError("Invalid visit document. Please upload the file again.", "VISIT_DOCUMENT_INVALID");
+    }
+    if (!VISIT_DOCUMENT_MIME_TYPES.includes(document.mimeType)) {
+        throw new BadRequestError("Invalid document type. Only PDF, JPEG, and PNG are allowed.", "VISIT_DOCUMENT_TYPE");
+    }
+};
+
+const toDocumentData = (document) => ({
+    documentUrl: document.path,
+    documentBucket: document.bucket || THERAPIST_DOCUMENTS_BUCKET,
+    documentFileName: document.fileName,
+    documentMimeType: document.mimeType,
+    documentFileSize: document.fileSize,
+});
+
+/**
+ * Therapist uploads a visit supporting document (clinical note / EMR export)
+ * before submitting the visit. Stored under visit-documents/{bookingId}/.
+ *
+ * @param {string} bookingId
+ * @param {import("multer").File} file
+ * @param {{ id: string, therapistProfile: { id: string } }} user
+ */
+export const uploadVisitDocument = async (bookingId, file, user) => {
+    if (!file) throw new BadRequestError("A file is required", "FILE_REQUIRED");
+    if (!VISIT_DOCUMENT_MIME_TYPES.includes(file.mimetype)) {
+        throw new BadRequestError("Invalid file type. Only PDF, JPEG, and PNG are allowed.", "VISIT_DOCUMENT_TYPE");
+    }
+    if (file.size > VISIT_DOCUMENT_MAX_BYTES) {
+        throw new BadRequestError("File too large. Maximum size is 25MB.", "VISIT_DOCUMENT_TOO_LARGE");
+    }
+
+    const booking = await loadBookingForSubmit(bookingId);
+    assertBookingAcceptsVisits(booking, user.therapistProfile);
+
+    const folder = `${VISIT_DOCUMENTS_FOLDER}/${bookingId}`;
+    const filePath = buildDocumentPath(user.id, folder, file.originalname);
+    await saveToGcs(THERAPIST_DOCUMENTS_BUCKET, filePath, file);
+
+    return {
+        path: filePath,
+        bucket: THERAPIST_DOCUMENTS_BUCKET,
+        fileName: file.originalname,
+        mimeType: file.mimetype,
+        fileSize: file.size,
+    };
+};
+
+/**
+ * Signed read URL for a visit's document. Booking participants only.
+ *
+ * @param {string} visitLogId
+ * @param {object} user - req.user
+ */
+export const getVisitDocumentUrl = async (visitLogId, user) => {
+    const visit = await loadVisitOrThrow(visitLogId);
+    const isTherapist = user.therapistProfile?.id && visit.booking.therapistId === user.therapistProfile.id;
+    const isAgency = user.customerProfile?.id && visit.booking.customerId === user.customerProfile.id;
+    const isAdmin = user.role === USER_ROLES.ADMIN || user.role === USER_ROLES.SUB_ADMIN;
+    if (!isTherapist && !isAgency && !isAdmin) {
+        throw new AuthorizationError("You do not have access to this visit", "VISIT_FORBIDDEN");
+    }
+    if (!visit.documentUrl || !visit.documentBucket) {
+        throw new NotFoundError("This visit has no document attached", "VISIT_DOCUMENT_NOT_FOUND");
+    }
+    const { signedUrl, expiresIn } = await getSignedUrl(visit.documentBucket, visit.documentUrl, 300);
+    return {
+        url: signedUrl,
+        expiresIn,
+        fileName: visit.documentFileName,
+        mimeType: visit.documentMimeType,
+        fileSize: visit.documentFileSize,
+    };
+};
 
 const loadBookingForSubmit = async (bookingId) => {
     const booking = await prisma.booking.findUnique({
@@ -108,7 +199,8 @@ const pickSession = (booking, sessionId) => {
  *
  * @param {string} bookingId
  * @param {{ sessionId?: string, visitTypeId?: string, visitType: string, actualVisitDate: Date,
- *           durationMinutes: number, emrReferenceId?: string|null, notes: string,
+ *           durationMinutes: number, emrReferenceId?: string|null, notes?: string|null,
+ *           document: { path: string, fileName: string, mimeType: string, fileSize: number, bucket?: string },
  *           checkIn?: { latitude: number, longitude: number, at?: Date } }} data
  * @param {{ id: string, therapistProfile: { id: string } }} user
  * @returns {Promise<object>} The created visit log
@@ -118,10 +210,12 @@ export const submitVisit = async (bookingId, data, user) => {
     assertBookingAcceptsVisits(booking, user.therapistProfile);
     const session = pickSession(booking, data.sessionId);
     assertVisitDateAllowed(data.actualVisitDate);
+    assertDocumentOwned(data.document, user.id, bookingId);
     const visitType = await resolveVisitType(data);
 
     const now = new Date();
     const reviewDeadline = calculateReviewDeadline(data.actualVisitDate, now, VISIT_REVIEW_BUSINESS_DAYS);
+    const notes = data.notes?.trim() || null;
 
     let visit;
     try {
@@ -135,7 +229,8 @@ export const submitVisit = async (bookingId, data, user) => {
                     expectedVisitDate: session.scheduledDate ?? booking.scheduledDate,
                     durationMinutes: data.durationMinutes,
                     emrReferenceId: data.emrReferenceId || null,
-                    notes: data.notes.trim(),
+                    notes,
+                    ...toDocumentData(data.document),
                     ...toCheckInData(data.checkIn),
                     reviewDeadline,
                     submittedBy: user.id,
@@ -166,7 +261,13 @@ export const submitVisit = async (bookingId, data, user) => {
                 toStatus: VISIT_STATUS.PENDING,
                 actorId: user.id,
                 actorRole: ACTOR_ROLE.THERAPIST,
-                details: { sessionId: session.id, reviewDeadline, emrReferenceId: created.emrReferenceId, checkIn: Boolean(data.checkIn) },
+                details: {
+                    sessionId: session.id,
+                    reviewDeadline,
+                    emrReferenceId: created.emrReferenceId,
+                    documentFileName: created.documentFileName,
+                    checkIn: Boolean(data.checkIn),
+                },
             });
             return tx.visitLog.findUnique({ where: { id: created.id }, include: VISIT_INCLUDE });
         }, { timeout: 10000 });
@@ -184,7 +285,7 @@ export const submitVisit = async (bookingId, data, user) => {
  * clock restarts with a shorter window and the agency is notified.
  *
  * @param {string} visitLogId
- * @param {object} data - Same shape as submitVisit data (sessionId ignored)
+ * @param {object} data - Same shape as submitVisit data (sessionId ignored; document optional to keep existing)
  * @param {{ id: string, therapistProfile: { id: string } }} user
  */
 export const resubmitVisit = async (visitLogId, data, user) => {
@@ -197,8 +298,18 @@ export const resubmitVisit = async (visitLogId, data, user) => {
     assertVisitDateAllowed(data.actualVisitDate);
     const visitType = await resolveVisitType(data);
 
+    const replacingDocument = Boolean(data.document);
+    if (replacingDocument) {
+        assertDocumentOwned(data.document, user.id, visit.bookingId);
+    } else if (!visit.documentUrl) {
+        throw new BadRequestError("A visit document is required.", "VISIT_DOCUMENT_REQUIRED");
+    }
+
     const now = new Date();
     const reviewDeadline = calculateReviewDeadline(data.actualVisitDate, now, VISIT_RESUBMIT_REVIEW_BUSINESS_DAYS);
+    const previousDocument = replacingDocument && visit.documentUrl
+        ? { bucket: visit.documentBucket, path: visit.documentUrl }
+        : null;
 
     const updated = await prisma.$transaction(async (tx) => {
         const won = await claimVisitTransition(tx, visitLogId, [VISIT_STATUS.NEEDS_CORRECTION], {
@@ -206,7 +317,8 @@ export const resubmitVisit = async (visitLogId, data, user) => {
             actualVisitDate: data.actualVisitDate,
             durationMinutes: data.durationMinutes,
             emrReferenceId: data.emrReferenceId || null,
-            notes: data.notes.trim(),
+            notes: data.notes?.trim() || null,
+            ...(replacingDocument ? toDocumentData(data.document) : {}),
             ...toCheckInData(data.checkIn),
             verificationStatus: VISIT_STATUS.PENDING,
             reviewDeadline,
@@ -231,11 +343,19 @@ export const resubmitVisit = async (visitLogId, data, user) => {
             actorRole: ACTOR_ROLE.THERAPIST,
             details: {
                 reviewDeadline,
+                documentReplaced: replacingDocument,
+                documentFileName: replacingDocument ? data.document.fileName : visit.documentFileName,
                 previous: { visitType: visit.visitType, actualVisitDate: visit.actualVisitDate, emrReferenceId: visit.emrReferenceId, durationMinutes: visit.durationMinutes },
             },
         });
         return tx.visitLog.findUnique({ where: { id: visitLogId }, include: VISIT_INCLUDE });
     }, { timeout: 10000 });
+
+    if (previousDocument?.bucket && previousDocument?.path && previousDocument.path !== data.document?.path) {
+        deleteFileFromStorage(previousDocument.bucket, previousDocument.path).catch((err) =>
+            logger.warn("[VisitVerification] Failed to delete replaced visit document", { visitLogId, error: err.message })
+        );
+    }
 
     notifyVisitEvent(EVENTS.CORRECTION_RESUBMITTED, updated.booking.customer.userId, buildNotificationData(updated, "agency"));
     return serializeVisit(updated);

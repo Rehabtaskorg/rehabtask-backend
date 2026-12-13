@@ -129,12 +129,20 @@ export const buildNotificationData = (visit, audience, extra = {}) => ({
 /**
  * Shape a visit for API responses: adds remaining-time fields and the
  * derived status progression used by both UIs.
+ * Raw GCS path/bucket stay server-side — clients use GET .../document.
  */
 export const serializeVisit = (visit) => {
     const isPending = visit.verificationStatus === VISIT_STATUS.PENDING;
-    const { submitter, verifier, ...rest } = visit;
+    const {
+        submitter, verifier,
+        documentUrl, documentBucket, documentFileName, documentMimeType, documentFileSize,
+        ...rest
+    } = visit;
     return {
         ...rest,
+        document: documentUrl
+            ? { fileName: documentFileName, mimeType: documentMimeType, fileSize: documentFileSize }
+            : null,
         submittedByName: submitter?.therapistProfile?.fullName ?? undefined,
         verifiedByName: verifier ? verifier.customerProfile?.agencyName ?? verifier.customerProfile?.fullName ?? null : undefined,
         remainingMs: isPending ? msUntilDeadline(visit.reviewDeadline) : null,

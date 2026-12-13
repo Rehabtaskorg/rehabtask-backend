@@ -373,7 +373,16 @@ export const VISIT_APPROACHING_DEADLINE_MS = TIME_MS.TWENTY_FOUR_HOURS;
 export const VISIT_MAX_BACKDATE_DAYS = 60;
 export const VISIT_MIN_DURATION_MINUTES = 5;
 export const VISIT_MAX_DURATION_MINUTES = 480;
+/** @deprecated Notes replaced by visit document upload; kept for legacy rows. */
 export const VISIT_MIN_NOTES_LENGTH = 10;
+export const VISIT_DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
+export const VISIT_DOCUMENT_MIME_TYPES = Object.freeze([
+    "application/pdf",
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+]);
+export const VISIT_DOCUMENTS_FOLDER = "visit-documents";
 /** Booking states in which a therapist may log a visit. */
 export const VISIT_SUBMITTABLE_BOOKING_STATUSES = Object.freeze([
     BOOKING_STATUS.CONFIRMED,

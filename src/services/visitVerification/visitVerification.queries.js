@@ -93,6 +93,7 @@ const CSV_COLUMNS = [
     ["Actual Visit Date", (v) => v.actualVisitDate.toISOString()],
     ["Duration (min)", (v) => v.durationMinutes],
     ["EMR Reference ID", (v) => v.emrReferenceId ?? ""],
+    ["Document", (v) => v.documentFileName ?? ""],
     ["Status", (v) => v.verificationStatus],
     ["Submitted At", (v) => v.submittedAt.toISOString()],
     ["Review Deadline", (v) => v.reviewDeadline?.toISOString() ?? ""],
