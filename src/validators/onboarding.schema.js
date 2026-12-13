@@ -20,6 +20,19 @@ const optionalNameSchema = (label) =>
             .nullable()
     );
 
+const requiredRate = ({ requiredMessage, min, minMessage }) =>
+    z.preprocess(
+        (value) => {
+            if (value == null) return undefined;
+            if (typeof value === "string" && value.trim() === "") return undefined;
+            return value;
+        },
+        z.coerce
+            .number({ error: requiredMessage })
+            .min(min, minMessage)
+            .max(10000, "Must be $10,000 or less")
+    );
+
 const optionalShortText = (label) =>
     z.preprocess(
         (value) => (typeof value === "string" && !value.trim() ? undefined : value),
@@ -146,18 +159,21 @@ export const credentialsSchema = z.object({
         .min(1, "At least one license document is required")
         .max(5, "Maximum 5 license documents allowed"),
 
-    ratePerVisit: z.coerce
-        .number({ required_error: "Rate per visit is required", invalid_type_error: "Rate per visit is required" })
-        .min(1, "Rate per visit is required")
-        .max(10000, "Rate must be $10,000 or less"),
-    attemptedVisitRate: z.coerce
-        .number({ required_error: "Attempted visit rate is required", invalid_type_error: "Attempted visit rate is required" })
-        .min(0, "Attempted visit rate must be 0 or greater")
-        .max(10000, "Attempted visit rate must be $10,000 or less"),
-    evaluationRate: z.coerce
-        .number({ required_error: "Evaluation rate is required", invalid_type_error: "Evaluation rate is required" })
-        .min(1, "Evaluation rate is required")
-        .max(10000, "Evaluation rate must be $10,000 or less"),
+    ratePerVisit: requiredRate({
+        requiredMessage: "Rate per visit is required",
+        min: 1,
+        minMessage: "Rate per visit is required",
+    }),
+    attemptedVisitRate: requiredRate({
+        requiredMessage: "Attempted visit rate is required",
+        min: 0,
+        minMessage: "Attempted visit rate must be 0 or greater",
+    }),
+    evaluationRate: requiredRate({
+        requiredMessage: "Evaluation rate is required",
+        min: 1,
+        minMessage: "Evaluation rate is required",
+    }),
     travelFee: z.coerce
         .number()
         .min(0, "Travel fee must be 0 or greater")
