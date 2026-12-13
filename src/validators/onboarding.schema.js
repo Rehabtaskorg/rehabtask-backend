@@ -6,6 +6,20 @@ const usPhoneSchema = z
     .string()
     .regex(/^\+1\d{10}$/, "Phone must be in format +1XXXXXXXXXX");
 
+const NAME_PATTERN = /^[\p{L}\s'.-]+$/u;
+
+const optionalNameSchema = (label) =>
+    z.preprocess(
+        (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+        z
+            .string()
+            .trim()
+            .max(255, `${label} must be 255 characters or less`)
+            .regex(NAME_PATTERN, `${label} can only contain letters, spaces, hyphens and apostrophes`)
+            .optional()
+            .nullable()
+    );
+
 const optionalShortText = (label) =>
     z.preprocess(
         (value) => (typeof value === "string" && !value.trim() ? undefined : value),
@@ -42,7 +56,7 @@ export const personalInfoSchema = z.object({
     latitude: z.number().min(-90).max(90).optional().nullable(),
     longitude: z.number().min(-180).max(180).optional().nullable(),
 
-    emergencyContactName: z.string().max(255).optional().nullable(),
+    emergencyContactName: optionalNameSchema("Emergency contact name"),
     emergencyContactPhone: usPhoneSchema.optional().nullable(),
 });
 
