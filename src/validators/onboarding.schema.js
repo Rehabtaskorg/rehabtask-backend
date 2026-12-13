@@ -241,7 +241,7 @@ export const availabilitySchema = z.object({
 })
 
 export const hipaaSchema = z.object({
-    attested: z.literal(true, { errorMap: () => ({ message: "HIPAA attestation is required" }) }),
+    attested: z.literal(true, { error: "HIPAA attestation is required" }),
     document: z.object({
         path: z.string().min(1),
         fileName: z.string().min(1),
