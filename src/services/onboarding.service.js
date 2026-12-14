@@ -1,4 +1,4 @@
-import { APPROVAL_STATUS, BACKGROUND_CHECK_STATUS, TIME_MS, DOCUMENT_CATEGORIES, IDENTITY_DOCUMENT_TYPES, COMPLIANCE_DOCUMENT_TYPES, THERAPIST_ATTRIBUTE_CATEGORIES, THERAPIST_DOCUMENTS_BUCKET, AGENCY_DOCUMENTS_BUCKET, INDIVIDUAL_DOCUMENTS_BUCKET } from "../utils/constants.js";
+import { APPROVAL_STATUS, BACKGROUND_CHECK_STATUS, TIME_MS, DOCUMENT_CATEGORIES, IDENTITY_DOCUMENT_TYPES, COMPLIANCE_DOCUMENT_TYPES, THERAPIST_ATTRIBUTE_CATEGORIES, THERAPIST_DOCUMENTS_BUCKET, AGENCY_DOCUMENTS_BUCKET, INDIVIDUAL_DOCUMENTS_BUCKET, isAssistantLicenseType } from "../utils/constants.js";
 import { prisma, withAdminAccess } from "../config/prisma.js";
 import { NotFoundError, BadRequestError, ConflictError, AuthorizationError } from "../utils/errors.js";
 import { logger } from "../config/logger.js";
@@ -302,6 +302,10 @@ export const saveCredentials = async (userId, data, uploadIp = null) => {
         throw new NotFoundError("Therapist profile not found");
     }
     assertOnboardingMutable(therapist);
+
+    if (!isAssistantLicenseType(therapist.primaryLicenseType) && data.evaluationRate == null) {
+        throw new BadRequestError("Evaluation rate is required");
+    }
 
     // Check if license number already exists (for another therapist)
     const existingLicense = await prisma.therapistProfile.findFirst({
