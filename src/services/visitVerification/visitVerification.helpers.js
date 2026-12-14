@@ -21,6 +21,8 @@ export const VISIT_INCLUDE = {
             customer: { select: { id: true, userId: true, fullName: true, agencyName: true } },
             therapist: { select: { id: true, userId: true, fullName: true } },
             patient: { select: { id: true, fullName: true } },
+            // EMR system for the case (TherapyBoss, Axxess, etc.) comes from the request.
+            offer: { select: { request: { select: { emr: true } } } },
         },
     },
 };
@@ -129,12 +131,33 @@ export const buildNotificationData = (visit, audience, extra = {}) => ({
 /**
  * Shape a visit for API responses: adds remaining-time fields and the
  * derived status progression used by both UIs.
+ * Raw GCS path/bucket stay server-side — clients use GET .../document.
  */
+const summarizeStoredDocument = (raw) => {
+    if (!raw || typeof raw !== "object") return null;
+    const fileName = raw.fileName ?? raw.documentFileName;
+    if (!fileName) return null;
+    return {
+        fileName,
+        mimeType: raw.mimeType ?? raw.documentMimeType ?? null,
+        fileSize: raw.fileSize ?? raw.documentFileSize ?? null,
+    };
+};
+
 export const serializeVisit = (visit) => {
     const isPending = visit.verificationStatus === VISIT_STATUS.PENDING;
-    const { submitter, verifier, ...rest } = visit;
+    const {
+        submitter, verifier,
+        documentUrl, documentBucket, documentFileName, documentMimeType, documentFileSize,
+        agencySupportingDocument,
+        ...rest
+    } = visit;
     return {
         ...rest,
+        document: documentUrl
+            ? { fileName: documentFileName, mimeType: documentMimeType, fileSize: documentFileSize }
+            : null,
+        agencySupportingDocument: summarizeStoredDocument(agencySupportingDocument),
         submittedByName: submitter?.therapistProfile?.fullName ?? undefined,
         verifiedByName: verifier ? verifier.customerProfile?.agencyName ?? verifier.customerProfile?.fullName ?? null : undefined,
         remainingMs: isPending ? msUntilDeadline(visit.reviewDeadline) : null,

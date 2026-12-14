@@ -1,11 +1,12 @@
 import { prisma } from "../../config/prisma.js";
 import { logger } from "../../config/logger.js";
 import {
-    BOOKING_STATUS, SESSION_STATUS,
+    BOOKING_STATUS, SESSION_STATUS, TIME_MS,
     VISIT_STATUS, VISIT_EXTENSION_STATUS, VISIT_AUDIT_ACTIONS,
-    VISIT_NOTIFICATION_EVENTS as EVENTS, VISIT_APPROACHING_DEADLINE_MS,
+    VISIT_NOTIFICATION_EVENTS as EVENTS, VISIT_DEADLINE_REMINDER_HOURS,
 } from "../../utils/constants.js";
 import { notifyVisitEvent } from "../visitNotification.service.js";
+import { nextDeadlineReminderHours } from "../../utils/visitDeadline.js";
 import {
     VISIT_INCLUDE, ACTOR_ROLE, recordVisitAudit, claimVisitTransition,
     buildNotificationData, releaseVisitPayment,
@@ -132,32 +133,55 @@ export const autoReleaseOverdueVisits = async () => {
 };
 
 /**
- * Cron (hourly): warn the agency once when a pending visit's review deadline
- * is within VISIT_APPROACHING_DEADLINE_MS.
+ * Cron (every 15–60 min): email + SMS the agency at 48h / 24h / 3h remaining
+ * before the review deadline. Payment auto-releases when the countdown hits 0.
  *
- * @returns {Promise<{ notified: number }>}
+ * @returns {Promise<{ notified: number, byMilestone: Record<string, number> }>}
  */
 export const notifyApproachingDeadlines = async () => {
     const now = new Date();
-    const soon = new Date(now.getTime() + VISIT_APPROACHING_DEADLINE_MS);
+    const maxHours = Math.max(...VISIT_DEADLINE_REMINDER_HOURS);
+    const horizon = new Date(now.getTime() + maxHours * TIME_MS.ONE_HOUR);
+
     const visits = await prisma.visitLog.findMany({
         where: {
             verificationStatus: VISIT_STATUS.PENDING,
-            reviewDeadline: { gt: now, lte: soon },
-            approachingDeadlineNotifiedAt: null,
+            reviewDeadline: { gt: now, lte: horizon },
         },
         include: VISIT_INCLUDE,
         take: 500,
     });
 
+    const byMilestone = Object.fromEntries(VISIT_DEADLINE_REMINDER_HOURS.map((h) => [String(h), 0]));
     let notified = 0;
+
     for (const visit of visits) {
-        // Stamp first (compare-and-set) so overlapping runs notify only once.
-        const won = await claimVisitTransition(prisma, visit.id, [VISIT_STATUS.PENDING], { approachingDeadlineNotifiedAt: now }, { approachingDeadlineNotifiedAt: null });
+        const remainingMs = new Date(visit.reviewDeadline).getTime() - now.getTime();
+        const hours = nextDeadlineReminderHours(remainingMs, visit.deadlineRemindersSent ?? []);
+        if (hours == null) continue;
+
+        // Compare-and-set: only one cron worker can claim this milestone.
+        const won = await claimVisitTransition(
+            prisma,
+            visit.id,
+            [VISIT_STATUS.PENDING],
+            { deadlineRemindersSent: { push: hours } },
+            { NOT: { deadlineRemindersSent: { has: hours } } }
+        );
         if (!won) continue;
-        notifyVisitEvent(EVENTS.APPROACHING_DEADLINE, visit.booking.customer.userId, buildNotificationData(visit, "agency"));
+
+        notifyVisitEvent(
+            EVENTS.APPROACHING_DEADLINE,
+            visit.booking.customer.userId,
+            buildNotificationData(visit, "agency", {
+                hoursRemaining: hours,
+                remaining: `${hours} hour${hours === 1 ? "" : "s"}`,
+            })
+        );
+        byMilestone[String(hours)] += 1;
         notified += 1;
     }
-    if (notified) logger.info("[VisitDeadlineReminder] Approaching-deadline alerts sent", { notified });
-    return { notified };
+
+    if (notified) logger.info("[VisitDeadlineReminder] Deadline reminders sent", { notified, byMilestone });
+    return { notified, byMilestone };
 };

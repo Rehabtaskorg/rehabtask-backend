@@ -367,13 +367,29 @@ export const VISIT_REVIEW_BUSINESS_DAYS = 3;
 export const VISIT_RESUBMIT_REVIEW_BUSINESS_DAYS = 2;
 export const VISIT_EXTENSION_DAYS = 3;
 export const VISIT_MAX_EXTENSIONS = 2;
-/** Approaching-deadline alert fires once when the deadline is this close. */
+/**
+ * Agency deadline reminder milestones (hours remaining), most urgent last.
+ * Cron sends email + SMS once per milestone; only the tightest unsent milestone
+ * that remaining time has crossed is sent per run (avoids catch-up spam).
+ */
+export const VISIT_DEADLINE_REMINDER_HOURS = Object.freeze([48, 24, 3]);
+/** @deprecated Use VISIT_DEADLINE_REMINDER_HOURS. Kept for any external imports. */
 export const VISIT_APPROACHING_DEADLINE_MS = TIME_MS.TWENTY_FOUR_HOURS;
 /** A visit can't be logged more than this far in the past. */
 export const VISIT_MAX_BACKDATE_DAYS = 60;
 export const VISIT_MIN_DURATION_MINUTES = 5;
 export const VISIT_MAX_DURATION_MINUTES = 480;
+/** @deprecated Notes replaced by visit document upload; kept for legacy rows. */
 export const VISIT_MIN_NOTES_LENGTH = 10;
+export const VISIT_DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
+export const VISIT_DOCUMENT_MIME_TYPES = Object.freeze([
+    "application/pdf",
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+]);
+export const VISIT_DOCUMENTS_FOLDER = "visit-documents";
+export const VISIT_SUPPORTING_DOCUMENTS_FOLDER = "visit-supporting-documents";
 /** Booking states in which a therapist may log a visit. */
 export const VISIT_SUBMITTABLE_BOOKING_STATUSES = Object.freeze([
     BOOKING_STATUS.CONFIRMED,

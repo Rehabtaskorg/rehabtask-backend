@@ -1194,7 +1194,13 @@ model VisitLog {
   expectedVisitDate             DateTime?               @map("expected_visit_date") @db.Timestamptz(3)
   durationMinutes               Int                     @map("duration_minutes")
   emrReferenceId                String?                 @map("emr_reference_id") @db.VarChar(100)
-  notes                         String                  @db.Text
+  notes                         String?                 @db.Text
+  documentUrl                   String?                 @map("document_url") @db.VarChar(500)
+  documentBucket                String?                 @map("document_bucket") @db.VarChar(100)
+  documentFileName              String?                 @map("document_file_name") @db.VarChar(255)
+  documentMimeType              String?                 @map("document_mime_type") @db.VarChar(100)
+  documentFileSize              Int?                    @map("document_file_size")
+  agencySupportingDocument      Json?                   @map("agency_supporting_document")
   checkInAt                     DateTime?               @map("check_in_at") @db.Timestamptz(3)
   checkInLatitude               Decimal?                @map("check_in_latitude") @db.Decimal(10, 8)
   checkInLongitude              Decimal?                @map("check_in_longitude") @db.Decimal(11, 8)
@@ -1209,7 +1215,8 @@ model VisitLog {
   extensionRequestedAt          DateTime?               @map("extension_requested_at") @db.Timestamptz(3)
   extensionRespondedAt          DateTime?               @map("extension_responded_at") @db.Timestamptz(3)
   extensionCount                Int                     @default(0) @map("extension_count")
-  approachingDeadlineNotifiedAt DateTime?               @map("approaching_deadline_notified_at") @db.Timestamptz(3)
+  // Hours-remaining milestones already emailed/SMS'd to the agency (e.g. 48, 24, 3).
+  deadlineRemindersSent         Int[]                   @default([]) @map("deadline_reminders_sent")
   submittedBy                   String                  @map("submitted_by") @db.VarChar(128)
   submittedAt                   DateTime                @default(now()) @map("submitted_at") @db.Timestamptz(3)
   verifiedBy                    String?                 @map("verified_by") @db.VarChar(128)
