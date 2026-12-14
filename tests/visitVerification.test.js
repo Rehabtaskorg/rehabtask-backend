@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateReviewDeadline, addBusinessDays, formatRemaining } from "../src/utils/visitDeadline.js";
+import { calculateReviewDeadline, addBusinessDays, formatRemaining, nextDeadlineReminderHours } from "../src/utils/visitDeadline.js";
+import { TIME_MS } from "../src/utils/constants.js";
 import { submitVisitSchema, verifyVisitSchema, respondExtensionSchema, resubmitVisitSchema } from "../src/validators/visit.schema.js";
 
 const iso = (d) => d.toISOString();
@@ -41,6 +42,17 @@ test("formatRemaining", () => {
     assert.equal(formatRemaining(new Date("2026-11-23T00:10:00Z"), now), "10 minutes");
     assert.equal(formatRemaining(new Date("2026-11-22T00:00:00Z"), now), "overdue");
     assert.equal(formatRemaining(null, now), null);
+});
+
+test("deadline reminders pick the tightest unsent milestone", () => {
+    assert.equal(nextDeadlineReminderHours(47 * TIME_MS.ONE_HOUR, []), 48);
+    assert.equal(nextDeadlineReminderHours(30 * TIME_MS.ONE_HOUR, [48]), null); // between 48h and 24h
+    assert.equal(nextDeadlineReminderHours(20 * TIME_MS.ONE_HOUR, [48]), 24);
+    assert.equal(nextDeadlineReminderHours(2 * TIME_MS.ONE_HOUR, []), 3); // skip stale 48/24 when already urgent
+    assert.equal(nextDeadlineReminderHours(2 * TIME_MS.ONE_HOUR, [48, 24]), 3);
+    assert.equal(nextDeadlineReminderHours(2 * TIME_MS.ONE_HOUR, [48, 24, 3]), null);
+    assert.equal(nextDeadlineReminderHours(50 * TIME_MS.ONE_HOUR, []), null);
+    assert.equal(nextDeadlineReminderHours(0, []), null);
 });
 
 const validDocument = {

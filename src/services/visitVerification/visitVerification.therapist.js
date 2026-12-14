@@ -324,7 +324,7 @@ export const resubmitVisit = async (visitLogId, data, user) => {
             reviewDeadline,
             resubmissionCount: { increment: 1 },
             extensionStatus: VISIT_EXTENSION_STATUS.NONE,
-            approachingDeadlineNotifiedAt: null,
+            deadlineRemindersSent: [],
             agencySupportingDocument: null,
             submittedAt: now,
         });
@@ -392,7 +392,7 @@ export const respondToExtension = async (visitLogId, response, user) => {
                 extensionStatus: approved ? VISIT_EXTENSION_STATUS.APPROVED : VISIT_EXTENSION_STATUS.DENIED,
                 extensionRespondedAt: new Date(),
                 agencySupportingDocument: null,
-                ...(approved && { reviewDeadline: newDeadline, extensionCount: { increment: 1 }, approachingDeadlineNotifiedAt: null }),
+                ...(approved && { reviewDeadline: newDeadline, extensionCount: { increment: 1 }, deadlineRemindersSent: [] }),
             },
             { extensionStatus: VISIT_EXTENSION_STATUS.PENDING }
         );

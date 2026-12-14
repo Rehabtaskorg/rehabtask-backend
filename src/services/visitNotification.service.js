@@ -39,9 +39,20 @@ const EVENT_CONFIG = {
         text: (d) => `The therapist ${d.response} your extension request on booking #${d.shortId}. Review deadline: ${d.deadlineLabel}.`,
     },
     [EVENTS.APPROACHING_DEADLINE]: {
-        inApp: false,
-        subject: (d) => `Review deadline in ${d.remaining} – Booking #${d.shortId}`,
-        text: (d) => `Visit review for booking #${d.shortId} is due in ${d.remaining}. Payment auto-releases at ${d.deadlineLabel}.`,
+        inApp: true,
+        subject: (d) => `${d.hoursRemaining} hours left to verify visit – Booking #${d.shortId}`,
+        text: (d) => {
+            const patient = d.patientName ? ` for ${d.patientName}` : "";
+            return (
+                `Reminder: only ${d.hoursRemaining} hours remain to review the visit${patient} (booking #${d.shortId}). ` +
+                `Please verify it before ${d.deadlineLabel}. ` +
+                `If the countdown reaches 0 with no action, the visit will be automatically approved and payment will be released to the therapist.`
+            );
+        },
+        // Keep SMS short for carrier limits while still stating hours + auto-release.
+        sms: (d) =>
+            `${d.hoursRemaining}h left to verify booking #${d.shortId}. ` +
+            `If you take no action by the deadline, the visit is auto-approved and payment is released. `,
     },
     [EVENTS.APPROVED_RELEASED]: {
         inApp: true,
@@ -140,6 +151,7 @@ const deliver = async (event, userId, data) => {
     const prefs = user.notificationPreference ?? { emailEnabled: true, smsEnabled: true };
     const profile = user.therapistProfile ?? user.customerProfile;
     const message = config.text(data);
+    const smsBody = config.sms ? config.sms(data) : message;
     const payload = { ...data, message };
 
     const smsSkipReason =
@@ -156,7 +168,7 @@ const deliver = async (event, userId, data) => {
         }),
         runChannel({
             userId, event, channel: CHANNEL.SMS, payload, skipReason: smsSkipReason,
-            send: () => sendSms({ to: profile.phone, body: `RehabTask: ${message} ${data.link}` }),
+            send: () => sendSms({ to: profile.phone, body: `RehabTask: ${smsBody}${data.link}` }),
         }),
     ];
 

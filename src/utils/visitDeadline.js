@@ -1,4 +1,4 @@
-import { TIME_MS } from "./constants.js";
+import { TIME_MS, VISIT_DEADLINE_REMINDER_HOURS } from "./constants.js";
 
 const SATURDAY = 6;
 const SUNDAY = 0;
@@ -83,4 +83,25 @@ export const formatRemaining = (deadline, now = new Date()) => {
     if (hours > 0) return `${hours} hour${hours === 1 ? "" : "s"}`;
     const minutes = Math.max(1, Math.floor(ms / TIME_MS.ONE_MINUTE));
     return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+};
+
+/**
+ * Tightest unsent agency deadline-reminder milestone (hours) that remaining
+ * time has already crossed. Returns null when nothing is due.
+ *
+ * @param {number} remainingMs
+ * @param {number[]} [alreadySent]
+ * @param {readonly number[]} [milestones]
+ * @returns {number|null}
+ */
+export const nextDeadlineReminderHours = (
+    remainingMs,
+    alreadySent = [],
+    milestones = VISIT_DEADLINE_REMINDER_HOURS
+) => {
+    if (!(remainingMs > 0)) return null;
+    const due = milestones.filter(
+        (hours) => remainingMs <= hours * TIME_MS.ONE_HOUR && !alreadySent.includes(hours)
+    );
+    return due.length ? Math.min(...due) : null;
 };

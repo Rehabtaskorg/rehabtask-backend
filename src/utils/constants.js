@@ -367,7 +367,13 @@ export const VISIT_REVIEW_BUSINESS_DAYS = 3;
 export const VISIT_RESUBMIT_REVIEW_BUSINESS_DAYS = 2;
 export const VISIT_EXTENSION_DAYS = 3;
 export const VISIT_MAX_EXTENSIONS = 2;
-/** Approaching-deadline alert fires once when the deadline is this close. */
+/**
+ * Agency deadline reminder milestones (hours remaining), most urgent last.
+ * Cron sends email + SMS once per milestone; only the tightest unsent milestone
+ * that remaining time has crossed is sent per run (avoids catch-up spam).
+ */
+export const VISIT_DEADLINE_REMINDER_HOURS = Object.freeze([48, 24, 3]);
+/** @deprecated Use VISIT_DEADLINE_REMINDER_HOURS. Kept for any external imports. */
 export const VISIT_APPROACHING_DEADLINE_MS = TIME_MS.TWENTY_FOUR_HOURS;
 /** A visit can't be logged more than this far in the past. */
 export const VISIT_MAX_BACKDATE_DAYS = 60;

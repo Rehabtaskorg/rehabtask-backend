@@ -1215,7 +1215,8 @@ model VisitLog {
   extensionRequestedAt          DateTime?               @map("extension_requested_at") @db.Timestamptz(3)
   extensionRespondedAt          DateTime?               @map("extension_responded_at") @db.Timestamptz(3)
   extensionCount                Int                     @default(0) @map("extension_count")
-  approachingDeadlineNotifiedAt DateTime?               @map("approaching_deadline_notified_at") @db.Timestamptz(3)
+  // Hours-remaining milestones already emailed/SMS'd to the agency (e.g. 48, 24, 3).
+  deadlineRemindersSent         Int[]                   @default([]) @map("deadline_reminders_sent")
   submittedBy                   String                  @map("submitted_by") @db.VarChar(128)
   submittedAt                   DateTime                @default(now()) @map("submitted_at") @db.Timestamptz(3)
   verifiedBy                    String?                 @map("verified_by") @db.VarChar(128)

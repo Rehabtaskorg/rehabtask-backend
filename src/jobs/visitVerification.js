@@ -6,5 +6,8 @@ import { autoReleaseOverdueVisits, notifyApproachingDeadlines } from "../service
  */
 export const runVisitAutoRelease = () => autoReleaseOverdueVisits();
 
-/** Approaching-deadline alerts to agencies (Cloud Scheduler, hourly). */
+/**
+ * Agency deadline reminders at 48h / 24h / 3h remaining (Cloud Scheduler).
+ * Prefer every 15 minutes so the 3-hour reminder is timely; hourly still works.
+ */
 export const runVisitDeadlineReminders = () => notifyApproachingDeadlines();
