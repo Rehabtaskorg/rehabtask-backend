@@ -171,6 +171,14 @@ export const LICENSE_TYPE_TO_SERVICE_TYPE = Object.freeze({
     "Speech-Language Pathologist": "Speech Language Pathology (SLP)",
 });
 
+export const ASSISTANT_LICENSE_TYPES = Object.freeze([
+    "Physical Therapist Assistant",
+    "Occupational Therapist Assistant",
+]);
+
+export const isAssistantLicenseType = (licenseType) =>
+    ASSISTANT_LICENSE_TYPES.includes(licenseType);
+
 
 export const THERAPIST_DOCUMENTS_BUCKET = process.env.THERAPIST_DOCUMENTS_BUCKET;
 export const AGENCY_DOCUMENTS_BUCKET = process.env.AGENCY_DOCUMENTS_BUCKET;
