@@ -21,6 +21,8 @@ export const VISIT_INCLUDE = {
             customer: { select: { id: true, userId: true, fullName: true, agencyName: true } },
             therapist: { select: { id: true, userId: true, fullName: true } },
             patient: { select: { id: true, fullName: true } },
+            // EMR system for the case (TherapyBoss, Axxess, etc.) comes from the request.
+            offer: { select: { request: { select: { emr: true } } } },
         },
     },
 };
