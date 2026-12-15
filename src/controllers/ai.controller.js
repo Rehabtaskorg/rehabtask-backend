@@ -12,20 +12,25 @@ const SIGNED_IN_ROLE_LABEL = {
 
 const resolveLeadIdentity = ({ user, role, name, email, phone }) => {
     if (!user) {
-        if (!role || !name || !email) {
-            throw new BadRequestError("Please complete your name, email and role.");
+        if (!role || !name || !email || !phone) {
+            throw new BadRequestError("Please complete your name, email, phone and role.");
         }
         return { roleLabel: LEAD_ROLES[role], name, email, phone };
     }
 
     const profile = user.profile ?? user.customerProfile ?? user.therapistProfile ?? {};
     const isAgency = profile.customerType === CUSTOMER_TYPES.AGENCY;
+    const resolvedPhone = phone ?? profile.phone;
+
+    if (!resolvedPhone) {
+        throw new BadRequestError("A phone number is required.");
+    }
 
     return {
         roleLabel: isAgency ? "Agency" : SIGNED_IN_ROLE_LABEL[user.role] ?? "Customer",
         name: profile.fullName || profile.agencyName || user.email,
         email: user.email,
-        phone: profile.phone ?? undefined,
+        phone: resolvedPhone,
         accountId: user.id,
     };
 };
