@@ -237,7 +237,12 @@ export const DOCUMENT_CATEGORIES = Object.freeze({
     compliance: Object.values(COMPLIANCE_DOCUMENT_TYPES),
     agency: ["home_health_license", "medicare_medicaid_cert", "general_liability", "professional_liability"],
     individual: ["therapy_order"],
+    /** Misc files uploaded from the profile Documents section (not onboarding slots). */
+    profile: ["general"],
 });
+
+export const PROFILE_GENERAL_DOCUMENT_TYPE = "general";
+export const PROFILE_GENERAL_DOCUMENT_MAX = 10;
 
 /**
  * documentType values safe to expose on public therapist profiles (list + view).
@@ -261,6 +266,7 @@ export const THERAPIST_DOCUMENT_TYPE_LABELS = Object.freeze({
     [IDENTITY_DOCUMENT_TYPES.DRIVERS_LICENSE]: "Driver's License",
     [IDENTITY_DOCUMENT_TYPES.GOVERNMENT_ID_FRONT]: "Government ID — Front",
     [IDENTITY_DOCUMENT_TYPES.GOVERNMENT_ID_BACK]: "Government ID — Back",
+    general: "General Document",
 });
 
 export const THERAPIST_ATTRIBUTE_CATEGORIES = Object.freeze({

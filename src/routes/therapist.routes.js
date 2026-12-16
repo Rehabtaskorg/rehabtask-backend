@@ -5,7 +5,8 @@ import {
     updateTherapistProfileController,
     updateWorkAreasController,
     updateAvailabilityController,
-    updateAttributesController
+    updateAttributesController,
+    uploadTherapistProfileDocumentController,
 } from "../controllers/therapist.controller.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -15,6 +16,7 @@ import {
     updateAvailabilitySchema
 } from "../validators/therapist.schema.js";
 import { updateAttributesSchema } from "../validators/therapistAttributes.schema.js";
+import { uploadDocument as uploadDocumentMiddleware, handleMulterError } from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -60,6 +62,16 @@ router.put(
     authorize([USER_ROLES.THERAPIST]),
     validate(updateAttributesSchema),
     updateAttributesController
+);
+
+// POST /api/therapist/profile/documents — general profile document upload
+router.post(
+    "/profile/documents",
+    authenticate,
+    authorize([USER_ROLES.THERAPIST]),
+    uploadDocumentMiddleware,
+    handleMulterError,
+    uploadTherapistProfileDocumentController
 );
 
 export default router;
