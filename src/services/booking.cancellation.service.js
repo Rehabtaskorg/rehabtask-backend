@@ -225,7 +225,7 @@ export const executeCancellationApproval = async (bookingId, { isAuto = false, a
     if (booking.status !== BOOKING_STATUS.CANCELLATION_REQUESTED) throw new ConflictError("No pending cancellation request on this booking");
 
     const { payment, customer, therapist } = booking;
-    const refundAmount = parseFloat(payment.amount);
+    const refundAmount = parseFloat(payment.therapistGross ?? payment.amount);
 
     let refundResult = null;
 

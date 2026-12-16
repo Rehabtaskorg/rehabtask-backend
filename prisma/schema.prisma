@@ -31,6 +31,7 @@ model User {
   subAdminProfile            SubAdminProfile?     @relation("SubAdminUser")
   createdSubAdmins           SubAdminProfile[]    @relation("SubAdminCreatedBy")
   commissionConfigs          CommissionConfig[]
+  serviceFeeConfigs          ServiceFeeConfig[]   @relation("ServiceFeeConfigCreatedBy")
   directConversationsAsUser1 DirectConversation[] @relation("DirectConvUser1")
   directConversationsAsUser2 DirectConversation[] @relation("DirectConvUser2")
   uploadedAttachments        MessageAttachment[]  @relation("AttachmentUploader")
@@ -560,6 +561,12 @@ model Payment {
   amount                Decimal          @db.Decimal(10, 2)
   platformFee           Decimal          @map("platform_fee") @db.Decimal(10, 2)
   therapistPayout       Decimal          @map("therapist_payout") @db.Decimal(10, 2)
+  therapistGross        Decimal?         @map("therapist_gross") @db.Decimal(10, 2)
+  serviceFee            Decimal?         @map("service_fee") @db.Decimal(10, 2)
+  serviceFeeRate        Decimal?         @map("service_fee_rate") @db.Decimal(5, 4)
+  commissionRate        Decimal?         @map("commission_rate") @db.Decimal(5, 4)
+  subscriptionTier      SubscriptionPlan? @map("subscription_tier")
+  stripeChargeId        String?          @map("stripe_charge_id") @db.VarChar(255)
   releasedAmount        Decimal          @default(0) @map("released_amount") @db.Decimal(10, 2)
   releasedFee           Decimal?         @map("released_fee") @db.Decimal(10, 2)
   status                PaymentStatus
@@ -857,6 +864,20 @@ model CommissionConfig {
   @@map("commission_configs")
 }
 
+model ServiceFeeConfig {
+  id               String           @id @default(uuid()) @db.Uuid
+  tier             SubscriptionPlan
+  rate             Decimal          @db.Decimal(5, 4)
+  effectiveFrom    DateTime         @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdByAdminId String           @map("created_by_admin_id") @db.VarChar(128)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdByAdmin   User             @relation("ServiceFeeConfigCreatedBy", fields: [createdByAdminId], references: [id])
+
+  @@index([tier, effectiveFrom])
+  @@index([createdByAdminId, effectiveFrom])
+  @@map("service_fee_configs")
+}
+
 model AuditLog {
   id         String   @id @default(uuid()) @db.Uuid
   actorId    String?  @map("actor_id") @db.VarChar(128)
@@ -987,6 +1008,7 @@ enum ApprovalStatus {
 
 enum SubscriptionPlan {
   free
+  starter
   pro
   enterprise
   unlimited

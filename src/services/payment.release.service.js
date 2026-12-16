@@ -120,15 +120,11 @@ export const releaseSessionPayout = async ({ session, payment, booking, isLast }
     if (!["escrowed", "partially_released"].includes(payment.status)) throw new Error(`Payment not in a releasable state (current: ${payment.status})`);
 
     const alreadyReleased = parseFloat(payment.releasedAmount ?? 0);
-    const totalAmount = parseFloat(payment.amount);
+    const therapistGross = parseFloat(payment.therapistGross ?? payment.amount);
     const totalFee = parseFloat(payment.platformFee);
     const perSessionRate = parseFloat(booking.rate);
 
-    // Per-session amounts derived from the full booking fee rate.
-    // Each delivered session always pays the same amount — no remainder formula.
-    // Missed/attempted sessions never call this function so they are naturally
-    // excluded from the therapist's total payout.
-    const feeRate = totalFee / totalAmount;
+    const feeRate = therapistGross > 0 ? totalFee / therapistGross : 0;
     const perSessionFee = Math.floor(perSessionRate * feeRate * 100) / 100;
     const perSessionTherapistPayout = parseFloat((perSessionRate - perSessionFee).toFixed(2));
     const perSessionAmount = perSessionRate;
@@ -144,6 +140,7 @@ export const releaseSessionPayout = async ({ session, payment, booking, isLast }
             amount: Math.round(perSessionTherapistPayout * 100),
             currency: "usd",
             destination: therapist.stripeAccountId,
+            ...(payment.stripeChargeId && { source_transaction: payment.stripeChargeId }),
             metadata: { paymentId: payment.id, sessionId: session.id, bookingId: booking.id, sessionNumber: session.sessionNumber, isPerSession: "true" },
             description: `Session ${session.sessionNumber} payout for booking ${booking.id}`,
         }, { idempotencyKey: `session-payout-${session.id}` });

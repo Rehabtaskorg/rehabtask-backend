@@ -3,9 +3,7 @@ import { prisma } from "../config/prisma.js";
 import { logger } from "../config/logger.js";
 import { logAction } from "./audit.service.js";
 import { findOrCreateDirectConversation, createSystemMessage } from "./message.service.js";
-import { resolveVisitPlan, computeTotalSessions } from "../utils/visitPlan.js";
-import { getActiveSubscription } from "./subscription.service.js";
-import { APIError } from "../utils/errors.js";
+import { resolveVisitPlan } from "../utils/visitPlan.js";
 import { THERAPIST_SAFE_SELECT } from "../utils/therapistContactAccess.js";
 
 /**
@@ -27,34 +25,6 @@ export const acceptOffer = async (offerId, customerId) => {
     if (new Date() > new Date(offer.expiresAt)) throw new Error("Offer has expired");
 
     const effectivePlan = resolveVisitPlan({ offer, request: offer.request });
-    const offerVisits = computeTotalSessions(effectivePlan);
-
-    const subscription = await getActiveSubscription(customerId);
-
-    if (subscription.visitLimit < 999999) {
-        const inFlightBookings = await prisma.booking.findMany({
-            where: { customerId, status: BOOKING_STATUS.PENDING_PAYMENT },
-            select: { visitsPerWeek: true, numberOfWeeks: true, visitTypeId: true },
-        });
-        const inFlightVisits = inFlightBookings.reduce(
-            (sum, inFlightBooking) => sum + computeTotalSessions(resolveVisitPlan({ booking: inFlightBooking })),
-            0
-        );
-
-        const committedVisits = subscription.sessionsUsed + inFlightVisits;
-        const remaining = Math.max(subscription.visitLimit - committedVisits, 0);
-        const projectedTotal = committedVisits + offerVisits;
-
-        if (projectedTotal > subscription.visitLimit) {
-            const err = new APIError(
-                `This offer requires ${offerVisits} visit${offerVisits !== 1 ? "s" : ""} but you only have ${remaining} remaining this billing period.`,
-                403,
-                "VISIT_LIMIT_REACHED"
-            );
-            err.errors = { offerVisits, remaining, limit: subscription.visitLimit, planType: subscription.planType, inFlightVisits };
-            throw err;
-        }
-    }
 
     const { updatedOffer, booking } = await prisma.$transaction(async (tx) => {
         const txUpdatedOffer = await tx.offer.update({

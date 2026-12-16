@@ -26,9 +26,9 @@ export const releasePartialSessionPayout = async ({ session, payment, booking, a
         return null;
     }
 
-    const totalAmount = parseFloat(payment.amount);
+    const therapistGross = parseFloat(payment.therapistGross ?? payment.amount);
     const totalFee = parseFloat(payment.platformFee);
-    const feeRatio = totalAmount > 0 ? (totalFee / totalAmount) : 0;
+    const feeRatio = therapistGross > 0 ? (totalFee / therapistGross) : 0;
     const partialFee = Math.floor(grossAmount * feeRatio * 100) / 100;
     const partialTherapistPayout = parseFloat((grossAmount - partialFee).toFixed(2));
 
@@ -53,6 +53,7 @@ export const releasePartialSessionPayout = async ({ session, payment, booking, a
             amount: Math.round(partialTherapistPayout * 100),
             currency: "usd",
             destination: therapist.stripeAccountId,
+            ...(payment.stripeChargeId && { source_transaction: payment.stripeChargeId }),
             metadata: {
                 paymentId: payment.id, sessionId: session.id, bookingId: booking.id,
                 sessionNumber: String(session.sessionNumber ?? ""), isPerSession: "true", isAttempted: "true", grossAmount: String(grossAmount),

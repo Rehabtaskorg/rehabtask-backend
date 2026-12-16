@@ -8,7 +8,17 @@ import {
     downgradeSubscription,
     cancelScheduledDowngrade,
     previewUpgrade,
+    listPublicPlans,
 } from "../services/subscription.service.js";
+
+export const getPlansController = async (req, res, next) => {
+    try {
+        const plans = await listPublicPlans();
+        res.json({ success: true, data: { plans } });
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const getSubscriptionController = async (req, res, next) => {
     try {

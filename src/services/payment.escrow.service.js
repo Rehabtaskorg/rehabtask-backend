@@ -1,8 +1,10 @@
-import { BOOKING_STATUS, SESSION_STATUS, OFFER_STATUS, SUBSCRIPTION_STATUS } from "../utils/constants.js";
+import { BOOKING_STATUS, SESSION_STATUS, OFFER_STATUS, SUBSCRIPTION_STATUS, PLAN_TYPES } from "../utils/constants.js";
 import { prisma } from "../config/prisma.js";
 import { stripe, stripeConfig } from "../config/stripe.js";
 import { logger } from "../config/logger.js";
 import { getCommissionRate } from "./commission.service.js";
+import { getServiceFeeRate } from "./serviceFee.service.js";
+import { getActiveSubscription } from "./subscription.service.js";
 import { logAction, logSystemEvent } from "./audit.service.js";
 import { findOrCreateDirectConversation, createSystemMessage } from "./message.service.js";
 import { resolveVisitPlan, computeTotalSessions } from "../utils/visitPlan.js";
@@ -35,21 +37,29 @@ export const createPaymentIntent = async (bookingId, userId, paymentMethodId = n
     const plan = resolveVisitPlan({ booking, offer: booking.offer, request: booking.offer?.request });
     const totalSessions = computeTotalSessions(plan);
     const perSessionRate = parseFloat(booking.rate);
-    const amount = perSessionRate * totalSessions;
+    const therapistGross = perSessionRate * totalSessions;
 
-    let feePercent;
+    let commissionRate;
     try {
-        feePercent = await getCommissionRate();
+        commissionRate = await getCommissionRate();
     } catch (err) {
         logger.error("[PaymentService] Commission rate lookup failed, using env fallback", {
             therapistId: booking.therapist.id,
             error: err.message,
         });
-        feePercent = stripeConfig.platformFeePercentage / 100;
+        commissionRate = stripeConfig.platformFeePercentage / 100;
     }
 
-    const platformFee = amount * feePercent;
-    const therapistPayout = amount - platformFee;
+    const subscription = await getActiveSubscription(booking.customer.id);
+    const subscriptionTier = subscription?.planType ?? PLAN_TYPES.FREE;
+    const serviceFeeRate = await getServiceFeeRate(subscriptionTier);
+
+    const round2 = (n) => Math.round(n * 100) / 100;
+    const commission = round2(therapistGross * commissionRate);
+    const serviceFee = round2(therapistGross * serviceFeeRate);
+    const therapistPayout = round2(therapistGross - commission);
+    const amount = round2(therapistGross + serviceFee);
+    const platformFee = commission;
 
     if (idempotencyKey) {
         const cached = await prisma.payment.findUnique({ where: { idempotencyKey } });
@@ -107,6 +117,12 @@ export const createPaymentIntent = async (bookingId, userId, paymentMethodId = n
             bookingId: booking.id,
             customerId: booking.customer.id,
             therapistId: booking.therapist.id,
+            therapistGross: therapistGross.toFixed(2),
+            serviceFee: serviceFee.toFixed(2),
+            serviceFeeRate: serviceFeeRate.toString(),
+            commission: commission.toFixed(2),
+            commissionRate: commissionRate.toString(),
+            subscriptionTier,
             platformFee: platformFee.toFixed(2),
             therapistPayout: therapistPayout.toFixed(2),
         },
@@ -128,7 +144,18 @@ export const createPaymentIntent = async (bookingId, userId, paymentMethodId = n
     if (stalePaymentToReuse) {
         payment = await prisma.payment.update({
             where: { id: stalePaymentToReuse.id },
-            data: { stripePaymentIntentId: paymentIntent.id, amount, platformFee, therapistPayout, status: "intent_created" },
+            data: {
+                stripePaymentIntentId: paymentIntent.id,
+                amount,
+                platformFee,
+                therapistPayout,
+                therapistGross,
+                serviceFee,
+                serviceFeeRate,
+                commissionRate,
+                subscriptionTier,
+                status: "intent_created",
+            },
         });
     } else {
         try {
@@ -141,6 +168,11 @@ export const createPaymentIntent = async (bookingId, userId, paymentMethodId = n
                     amount,
                     platformFee,
                     therapistPayout,
+                    therapistGross,
+                    serviceFee,
+                    serviceFeeRate,
+                    commissionRate,
+                    subscriptionTier,
                     status: "intent_created",
                     ...(idempotencyKey && { idempotencyKey }),
                 },
@@ -205,6 +237,7 @@ export const handlePaymentSuccess = async (paymentIntentId, stripeEventId) => {
     const totalSessions = computeTotalSessions(plan);
 
     const stripeIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+    const stripeChargeId = typeof stripeIntent.latest_charge === "string" ? stripeIntent.latest_charge : stripeIntent.latest_charge?.id ?? null;
     const tds = stripeIntent.latest_charge?.payment_method_details?.card?.three_d_secure;
     if (tds?.result === "not_supported" || tds?.result == null) {
         logger.warn("[PaymentService] No 3DS liability shift", { paymentIntentId, bookingId: payment.bookingId, result: tds?.result ?? "none" });
@@ -217,6 +250,7 @@ export const handlePaymentSuccess = async (paymentIntentId, stripeEventId) => {
             data: {
                 status: "escrowed",
                 escrowedAt: new Date(),
+                stripeChargeId,
                 threeDSecureResult: tds?.result ?? null,
                 threeDSecureVersion: tds?.version ?? null,
             },

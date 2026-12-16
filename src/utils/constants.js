@@ -79,10 +79,34 @@ export const REOPENABLE_REQUEST_STATUSES = [REQUEST_STATUS.OFFERS_ACCEPTED];
 
 export const PLAN_TYPES = {
     FREE: "free",
+    STARTER: "starter",
     PRO: "pro",
     ENTERPRISE: "enterprise",
     UNLIMITED: "unlimited",
 };
+
+export const PLAN_LABELS = Object.freeze({
+    [PLAN_TYPES.FREE]: "Free",
+    [PLAN_TYPES.STARTER]: "Starter",
+    [PLAN_TYPES.PRO]: "Pro",
+    [PLAN_TYPES.ENTERPRISE]: "Enterprise",
+    [PLAN_TYPES.UNLIMITED]: "Unlimited",
+});
+
+export const SELLABLE_PLAN_TYPES = Object.freeze([
+    PLAN_TYPES.FREE,
+    PLAN_TYPES.STARTER,
+    PLAN_TYPES.PRO,
+    PLAN_TYPES.ENTERPRISE,
+]);
+
+export const DEFAULT_SERVICE_FEE_RATES = Object.freeze({
+    [PLAN_TYPES.FREE]: 0.15,
+    [PLAN_TYPES.STARTER]: 0.13,
+    [PLAN_TYPES.PRO]: 0.10,
+    [PLAN_TYPES.ENTERPRISE]: 0.07,
+    [PLAN_TYPES.UNLIMITED]: 0.07,
+});
 
 export const SUBSCRIPTION_STATUS = {
     ACTIVE: "active",
