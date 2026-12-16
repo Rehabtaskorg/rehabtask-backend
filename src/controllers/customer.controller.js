@@ -30,3 +30,21 @@ export const updateCustomerProfileController = async (req, res, next) => {
         next(error);
     }
 };
+
+/**
+ * POST /api/customers/profile/documents
+ * General (misc) document upload from the customer profile Documents tab.
+ */
+export const uploadCustomerProfileDocumentController = async (req, res, next) => {
+    try {
+        const { uploadProfileGeneralDocument } = await import("../services/profileDocument.service.js");
+        const document = await uploadProfileGeneralDocument({
+            userId: req.user.id,
+            file: req.file,
+            uploadIp: req.ip,
+        });
+        res.status(201).json({ success: true, data: document, message: "Document uploaded" });
+    } catch (error) {
+        next(error);
+    }
+};
