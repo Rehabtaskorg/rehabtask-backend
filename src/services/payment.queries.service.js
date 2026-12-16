@@ -133,7 +133,7 @@ export const getCustomerRefundSummary = async (customerId) => {
     const payments = await prisma.payment.findMany({
         where: { customerId },
         select: {
-            id: true, amount: true, platformFee: true, status: true,
+            id: true, amount: true, therapistGross: true, platformFee: true, status: true,
             releasedAmount: true, refundedAmount: true,
             customerRefunds: { select: { id: true } },
             booking: { select: { status: true } },
@@ -148,13 +148,13 @@ export const getCustomerRefundSummary = async (customerId) => {
             ![BOOKING_STATUS.FINALIZED, BOOKING_STATUS.CANCELLED].includes(p.booking?.status)
         )
         .reduce((sum, p) => {
-            const amount = parseFloat(p.amount);
+            const therapistGross = parseFloat(p.therapistGross ?? p.amount);
             const fee = parseFloat(p.platformFee ?? 0);
-            const feeRatio = amount > 0 ? fee / amount : 0;
+            const feeRatio = therapistGross > 0 ? fee / therapistGross : 0;
             const releasedNet = p.releasedAmount ? parseFloat(p.releasedAmount) : 0;
             const grossReleased = feeRatio < 1 ? releasedNet / (1 - feeRatio) : releasedNet;
             const refunded = p.refundedAmount ? parseFloat(p.refundedAmount) : 0;
-            return sum + Math.max(0, parseFloat((amount - grossReleased - refunded).toFixed(2)));
+            return sum + Math.max(0, parseFloat((therapistGross - grossReleased - refunded).toFixed(2)));
         }, 0);
 
     const refunds = await prisma.customerRefund.findMany({

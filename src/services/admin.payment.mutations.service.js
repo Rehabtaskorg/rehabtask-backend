@@ -45,6 +45,7 @@ export const adminReleasePayment = async (paymentId, adminId, partialAmount) => 
             amount: Math.round(releaseAmount * 100),
             currency: "usd",
             destination: payment.therapist.stripeAccountId,
+            ...(payment.stripeChargeId && { source_transaction: payment.stripeChargeId }),
             metadata: {
                 paymentId: payment.id,
                 bookingId: payment.bookingId,
@@ -58,9 +59,9 @@ export const adminReleasePayment = async (paymentId, adminId, partialAmount) => 
         throw err;
     }
 
-    const totalAmount = parseFloat(payment.amount);
+    const therapistGross = parseFloat(payment.therapistGross ?? payment.amount);
     const totalFee = parseFloat(payment.platformFee);
-    const feeRatio = totalAmount > 0 ? totalFee / totalAmount : 0;
+    const feeRatio = therapistGross > 0 ? totalFee / therapistGross : 0;
     const releasedFeeIncrement = parseFloat((releaseAmount * feeRatio).toFixed(2));
     const alreadyReleasedFee = parseFloat(payment.releasedFee ?? 0);
     const newReleasedFee = parseFloat((alreadyReleasedFee + releasedFeeIncrement).toFixed(2));
@@ -109,6 +110,7 @@ export const adminReleaseRemainder = async (paymentId, adminId) => {
             amount: Math.round(remainder * 100),
             currency: "usd",
             destination: payment.therapist.stripeAccountId,
+            ...(payment.stripeChargeId && { source_transaction: payment.stripeChargeId }),
             metadata: { paymentId: payment.id, bookingId: payment.bookingId, releasedByAdmin: adminId, isRemainder: "true" },
             description: `Remainder payout for booking ${payment.bookingId}`,
         }, { idempotencyKey: `admin-release-remainder-${paymentId}-${adminId}` });
@@ -169,7 +171,8 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
     if (!payment.stripePaymentIntentId) throw new BadRequestError("No Stripe payment intent associated with this payment");
 
     const { customer, booking } = payment;
-    const refundAmount = parseFloat(payment.amount);
+    const therapistGross = parseFloat(payment.therapistGross ?? payment.amount);
+    const fullCharge = parseFloat(payment.amount);
     const updatedPaymentInclude = { booking: { select: { id: true, status: true, scheduledDate: true } }, customer: { select: { fullName: true } } };
 
     if (payment.status === "intent_created") {
@@ -200,7 +203,7 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
             }
         }, { timeout: 15000 });
 
-        sendAdminPaymentRefunded({ customer, amount: refundAmount, booking, reason }).catch(logger.error);
+        sendAdminPaymentRefunded({ customer, amount: fullCharge, booking, reason }).catch(logger.error);
         logger.info("[AdminPaymentService] Payment cancelled (intent_created)", { paymentId, byAdmin: adminId });
         return { payment: await prisma.payment.findUnique({ where: { id: paymentId }, include: updatedPaymentInclude }), refundMethod: "intent_cancelled" };
     }
@@ -210,7 +213,7 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
     if (customer.stripeAccountId && customer.stripeOnboardingComplete) {
         try {
             stripeTransfer = await stripe.transfers.create({
-                amount: Math.round(refundAmount * 100),
+                amount: Math.round(therapistGross * 100),
                 currency: "usd",
                 destination: customer.stripeAccountId,
                 metadata: { type: "customer_refund", reason: "admin_refund", bookingId: booking.id, paymentId: payment.id, refundedByAdmin: adminId },
@@ -223,7 +226,7 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
     const nonCancelledEscrowedCount = resolveCreditsToRestore(booking);
 
     await prisma.$transaction(async (tx) => {
-        await tx.payment.update({ where: { id: paymentId }, data: { status: "refunded", refundedAt: new Date(), refundedAmount: refundAmount } });
+        await tx.payment.update({ where: { id: paymentId }, data: { status: "refunded", refundedAt: new Date(), refundedAmount: therapistGross } });
         await tx.booking.update({ where: { id: booking.id }, data: { status: BOOKING_STATUS.CANCELLED } });
         if (booking.sessions?.length > 0) {
             await tx.session.updateMany({ where: { bookingId: booking.id }, data: { status: SESSION_STATUS.CANCELLED, cancellationReason: reason } });
@@ -233,7 +236,7 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
                 customerId: customer.id,
                 paymentId: payment.id,
                 bookingId: booking.id,
-                amount: refundAmount,
+                amount: therapistGross,
                 reason: "admin_refund",
                 status: stripeTransfer ? "transferred" : "pending_connect",
                 stripeTransferId: stripeTransfer?.id ?? null,
@@ -252,7 +255,7 @@ export const adminRefundPayment = async (paymentId, reason, adminId) => {
         }
     }, { timeout: 15000 });
 
-    sendAdminPaymentRefunded({ customer, amount: refundAmount, booking, reason }).catch(logger.error);
+    sendAdminPaymentRefunded({ customer, amount: therapistGross, booking, reason }).catch(logger.error);
     logger.info("[AdminPaymentService] Payment refunded via Connect transfer", { paymentId, byAdmin: adminId, refundMethod: stripeTransfer ? "connect_transfer" : "pending_connect" });
 
     return {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { THERAPIST_VERIFICATION_FIELDS, APPROVAL_STATUS, CUSTOMER_TYPES } from "../utils/constants.js";
+import { THERAPIST_VERIFICATION_FIELDS, APPROVAL_STATUS, CUSTOMER_TYPES, PLAN_TYPES } from "../utils/constants.js";
 import { VALID_PERMISSIONS } from "../services/admin.subadmin.service.js";
 
 // ── User Management ──────────────────────────────────────────────────────────
@@ -352,6 +352,20 @@ export const adminListCommissionHistoryQuerySchema = z.object({
         .pipe(z.number().int().min(1).max(100))
         .optional()
         .default("20"),
+});
+
+const SERVICE_FEE_TIERS = [PLAN_TYPES.FREE, PLAN_TYPES.STARTER, PLAN_TYPES.PRO, PLAN_TYPES.ENTERPRISE];
+
+export const setServiceFeeRateSchema = z.object({
+    tier: z.enum(SERVICE_FEE_TIERS),
+    rate: z.number().min(0, "Rate must be at least 0").max(1, "Rate must not exceed 1 (100%)"),
+    effectiveFrom: z.string().datetime().optional(),
+});
+
+export const adminListServiceFeeHistoryQuerySchema = z.object({
+    tier: z.enum(SERVICE_FEE_TIERS).optional(),
+    page: z.string().transform(Number).pipe(z.number().int().min(1)).optional().default("1"),
+    limit: z.string().transform(Number).pipe(z.number().int().min(1).max(100)).optional().default("20"),
 });
 
 // ── Notification Broadcast ────────────────────────────────────────────────────

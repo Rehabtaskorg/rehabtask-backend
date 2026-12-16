@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_STATUS, PLAN_TYPES } from "../utils/constants.js";
+import { SUBSCRIPTION_STATUS, PLAN_TYPES, PLAN_LABELS, SELLABLE_PLAN_TYPES } from "../utils/constants.js";
 import { NotFoundError } from "../utils/errors.js";
 import { prisma } from "../config/prisma.js";
 import { stripe } from "../config/stripe.js";
@@ -15,6 +15,53 @@ import { logSystemEvent } from "./audit.service.js";
 import { trackServerEvent } from "../config/posthog.js";
 import { TIME_MS } from "../utils/constants.js";
 import { parseStripeDate, releaseScheduleIfPending } from "./subscription.helpers.js";
+import { getServiceFeeRatesWithMeta } from "./serviceFee.service.js";
+
+const resolvePriceId = (planType) => {
+    try {
+        return getStripePriceId(planType);
+    } catch (error) {
+        logger.warn("[Subscription] Stripe price unavailable for plan", { planType, error: error.message });
+        return null;
+    }
+};
+
+const resolvePriceAmount = async (stripePriceId) => {
+    if (!stripePriceId) return { priceAmount: null, currency: null };
+    try {
+        const price = await stripe.prices.retrieve(stripePriceId);
+        return {
+            priceAmount: price.unit_amount != null ? price.unit_amount / 100 : null,
+            currency: price.currency ?? null,
+        };
+    } catch (error) {
+        logger.warn("[Subscription] Stripe price retrieve failed", { stripePriceId, error: error.message });
+        return { priceAmount: null, currency: null };
+    }
+};
+
+export const listPublicPlans = async () => {
+    const rateByTier = new Map((await getServiceFeeRatesWithMeta()).map((r) => [r.tier, r.rate]));
+
+    return Promise.all(SELLABLE_PLAN_TYPES.map(async (planType) => {
+        const isFree = planType === PLAN_TYPES.FREE;
+        const stripePriceId = isFree ? null : resolvePriceId(planType);
+        const { priceAmount, currency } = isFree
+            ? { priceAmount: 0, currency: "usd" }
+            : await resolvePriceAmount(stripePriceId);
+        return {
+            planType,
+            name: PLAN_LABELS[planType],
+            rank: PLAN_CONFIG[planType].rank,
+            serviceFeeRate: rateByTier.get(planType),
+            priceAmount,
+            currency,
+            isFree,
+            isPurchasable: !isFree && Boolean(stripePriceId),
+            stripePriceId,
+        };
+    }));
+};
 
 /**
  * Create a trial subscription for a new customer.
