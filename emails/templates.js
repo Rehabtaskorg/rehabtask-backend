@@ -82,7 +82,7 @@ export const therapistApproved = ({ therapist, stripeComplete }) => ({
         ${stripeComplete
             ? `${text('Your payment account is already connected — you\'re all set to start accepting bookings right away.')}
                ${button(`${FRONTEND_URL}/therapist/dashboard`, 'Go to Dashboard')}`
-            : `${text('To start receiving payments for your sessions, please complete your Stripe Connect setup. This only takes a few minutes and is required before you can accept bookings.')}
+            : `${text('To start receiving payments for your visits, please complete your Stripe Connect setup. This only takes a few minutes and is required before you can accept bookings.')}
                ${button(`${FRONTEND_URL}/therapist/onboarding/stripe`, 'Set Up Payments')}`
         }
         ${muted('If you have any questions about getting started, visit our Help Center or contact support.')}
@@ -223,9 +223,9 @@ export const newOfferNotification = ({ customer, therapist, offer }) => {
             ${text(`<strong>${formatTherapistName(therapist)}</strong> has submitted an offer for your therapy request.`)}
             ${hr()}
             <p style="color:#2563EB;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(offer.rate)}</p>
-            <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">per session</p>
+            <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">per visit</p>
             ${hr()}
-            ${field('Session Type', formatSessionType(offer.sessionType))}
+            ${field('Visit Type', formatSessionType(offer.sessionType))}
             ${field('Proposed Date', formatDate(offer.proposedDate))}
             ${offer.description ? field('Details', offer.description) : ''}
             ${expiryDate ? `
@@ -247,11 +247,11 @@ export const offerAccepted = ({ therapist, customer, booking }) => ({
         ${text(`Great news — <strong>${customer.fullName}</strong> has accepted your offer and a booking has been confirmed.`)}
         ${hr()}
         ${customerFields(customer, booking.patient)}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Rate', formatCurrency(booking.rate))}
         ${hr()}
-        ${text('Please make sure to prepare for the session and review the booking details.')}
+        ${text('Please make sure to prepare for the visit and review the booking details.')}
         ${button(`${FRONTEND_URL}/therapist/bookings/${booking.id}`, 'View Booking')}
     `),
 });
@@ -268,8 +268,8 @@ export const paymentConfirmation = ({ customer, booking, payment }) => ({
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Amount Paid</p>
         ${hr()}
         ${field('Therapist', formatTherapistName(booking.therapist))}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Payment Date', formatDate(payment.createdAt))}
         ${hr()}
         ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'View Booking')}
@@ -289,19 +289,19 @@ export const sessionReminder = ({ recipient, booking, role }) => {
 
     return {
         subject: role === 'customer'
-            ? 'Reminder: Your therapy session is tomorrow'
-            : `Reminder: Session with ${otherPartyLabel} is tomorrow`,
+            ? 'Reminder: Your therapy visit is tomorrow'
+            : `Reminder: Visit with ${otherPartyLabel} is tomorrow`,
         html: layout(`
-            ${heading('Session Reminder')}
+            ${heading('Visit Reminder')}
             ${text(`Hi ${recipient.fullName},`)}
             ${text(role === 'customer'
-            ? `This is a reminder that your session with ${otherPartyLabel} is scheduled for tomorrow.`
-            : `You have a session tomorrow with ${otherPartyLabel}.`
+            ? `This is a reminder that your visit with ${otherPartyLabel} is scheduled for tomorrow.`
+            : `You have a visit tomorrow with ${otherPartyLabel}.`
         )}
             ${hr()}
             ${field('Date', formatDate(booking.scheduledDate))}
             ${sessionTime ? field('Time', sessionTime) : ''}
-            ${field('Session Type', formatSessionType(booking.sessionType))}
+            ${field('Visit Type', formatSessionType(booking.sessionType))}
             ${hr()}
             ${button(`${FRONTEND_URL}/${role}/bookings/${booking.id}`, 'View Details')}
         `),
@@ -310,18 +310,18 @@ export const sessionReminder = ({ recipient, booking, role }) => {
 
 // Session Completion Request (to customer)
 export const sessionCompletionRequest = ({ customer, therapist, session, booking }) => ({
-    subject: `${formatTherapistName(therapist)} marked your session as complete — please confirm`,
+    subject: `${formatTherapistName(therapist)} marked your visit as complete — please confirm`,
     html: layout(`
-        ${heading('Please Confirm Your Session')}
+        ${heading('Please Confirm Your Visit')}
         ${text(`Hi ${customer.fullName},`)}
-        ${text(`<strong>${formatTherapistName(therapist)}</strong> has marked your therapy session as complete. Please confirm that the session took place so we can process the therapist's payment.`)}
+        ${text(`<strong>${formatTherapistName(therapist)}</strong> has marked your therapy visit as complete. Please confirm that the session took place so we can process the therapist's payment.`)}
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Rate', formatCurrency(booking.rate))}
         ${field('Completed', formatDate(session.completedAt))}
         ${hr()}
-        ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'Confirm Session')}
-        ${muted('If not confirmed within 72 hours, the session will be auto-confirmed.')}
+        ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'Confirm Visit')}
+        ${muted('If not confirmed within 72 hours, the visit will be auto-confirmed.')}
     `),
 });
 
@@ -329,13 +329,13 @@ export const sessionCompletionRequest = ({ customer, therapist, session, booking
 // No BAA with the email provider — link to the booking instead of quoting the
 // customer's free-text reason inline, since that field frequently contains PHI.
 export const sessionRevisionRequested = ({ therapist, customer, session, booking }) => ({
-    subject: `${customer.fullName} requested a revision on your session`,
+    subject: `${customer.fullName} requested a revision on your visit`,
     html: layout(`
         ${heading('Revision Requested')}
         ${text(`Hi ${therapist.fullName},`)}
-        ${text(`<strong>${customer.fullName}</strong> reviewed the session you marked complete and would like some changes before confirming.`)}
+        ${text(`<strong>${customer.fullName}</strong> reviewed the visit you marked complete and would like some changes before confirming.`)}
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Originally Completed', formatDate(session.completedAt))}
         ${hr()}
         ${text('Open the booking to see what the customer wants changed, upload any updated documentation in the chat, then resubmit the session with a date you can commit to.')}
@@ -351,27 +351,27 @@ export const sessionRevisionResponded = ({ customer, therapist, session, booking
         ${text(`Hi ${customer.fullName},`)}
         ${text(`<strong>${formatTherapistName(therapist)}</strong> has acknowledged your revision request and committed to a date for the updated session.`)}
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Therapist will resubmit by', formatDate(session.revisionDueBy))}
         ${hr()}
         ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'View Booking')}
-        ${muted("No action is needed from you right now — we'll email you again once the session is resubmitted.")}
+        ${muted("No action is needed from you right now — we'll email you again once the visit is resubmitted.")}
     `),
 });
 
 // Therapist resubmitted the session after a revision (to customer)
 export const sessionRevisionSubmitted = ({ customer, therapist, session, booking }) => ({
-    subject: `${formatTherapistName(therapist)} resubmitted your session — please review`,
+    subject: `${formatTherapistName(therapist)} resubmitted your visit — please review`,
     html: layout(`
-        ${heading('Session Resubmitted')}
+        ${heading('Visit Resubmitted')}
         ${text(`Hi ${customer.fullName},`)}
         ${text(`<strong>${formatTherapistName(therapist)}</strong> has addressed your revision request and resubmitted the session. Please review the updates and confirm or request additional changes.`)}
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${session.revisionDueBy ? field('Therapist commitment', formatDate(session.revisionDueBy)) : ''}
         ${hr()}
-        ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'Review Session')}
-        ${muted('If not confirmed within 72 hours, the session will be auto-confirmed.')}
+        ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'Review Visit')}
+        ${muted('If not confirmed within 72 hours, the visit will be auto-confirmed.')}
     `),
 });
 
@@ -383,7 +383,7 @@ export const sessionRevisionExtended = ({ customer, therapist, session, booking 
         ${text(`Hi ${customer.fullName},`)}
         ${text(`<strong>${formatTherapistName(therapist)}</strong> needs more time and has moved their revision deadline back.`)}
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('New deadline', formatDate(session.revisionDueBy))}
         ${hr()}
         ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'View Booking')}
@@ -392,14 +392,14 @@ export const sessionRevisionExtended = ({ customer, therapist, session, booking 
 
 // Session Confirmed (to therapist)
 export const sessionConfirmed = ({ therapist, customer, booking }) => ({
-    subject: 'Session confirmed by customer — payout in progress',
+    subject: 'Visit confirmed by customer — payout in progress',
     html: layout(`
-        ${heading('Session Confirmed')}
+        ${heading('Visit Confirmed')}
         ${text(`Hi ${therapist.fullName},`)}
-        ${text(`<strong>${customer.fullName}</strong> has confirmed the session. Your payout is now being processed.`)}
+        ${text(`<strong>${customer.fullName}</strong> has confirmed the visit. Your payout is now being processed.`)}
         ${hr()}
         ${customerFields(customer, booking.patient)}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Gross Rate', formatCurrency(booking.rate))}
         ${hr()}
         ${muted('The final payout amount will reflect the platform fee deduction. You\'ll receive a separate confirmation once the payout has been sent to your Stripe account.')}
@@ -418,8 +418,8 @@ export const payoutConfirmation = ({ therapist, payment, booking }) => ({
         <p style="color:#16a34a;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(payment.therapistPayout)}</p>
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Net Payout</p>
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
         ${hr()}
         ${text('Funds typically arrive within 2–3 business days.')}
         ${button(`${FRONTEND_URL}/therapist/earnings`, 'View Earnings')}
@@ -433,16 +433,16 @@ export const paymentReleasedToCustomer = ({ customer, therapist, payment, bookin
     html: layout(`
         ${heading('Payment Released')}
         ${text(`Hi ${customer.fullName},`)}
-        ${text(`Your session with ${therapist.fullName} has been confirmed and the payment has been released.`)}
+        ${text(`Your visit with ${therapist.fullName} has been confirmed and the payment has been released.`)}
         ${hr()}
         <p style="color:#137fec;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(payment.amount)}</p>
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Payment Released</p>
         ${hr()}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
         ${field('Therapist', formatTherapistName(therapist))}
         ${hr()}
-        ${text('Thank you for using RehabTask. We hope your session went well!')}
+        ${text('Thank you for using RehabTask. We hope your visit went well!')}
         ${button(`${FRONTEND_URL}/customer/payments`, 'View Payments')}
     `),
 });
@@ -483,7 +483,7 @@ export const offerDeclined = ({ therapist, customer, offer }) => ({
         ${hr()}
         ${field('Proposed Date', formatDate(offer.proposedDate))}
         ${field('Rate', formatCurrency(offer.rate))}
-        ${field('Session Type', formatSessionType(offer.sessionType))}
+        ${field('Visit Type', formatSessionType(offer.sessionType))}
         ${hr()}
         ${text('You can continue submitting offers on other open requests.')}
         ${button(`${FRONTEND_URL}/therapist/requests/${offer.requestId}`, 'View Request')}
@@ -532,7 +532,7 @@ export const offerChangeRequested = ({ therapist, customer, offer, note }) => ({
         ${hr()}
         ${field('Proposed Date', formatDate(offer.proposedDate))}
         ${field('Rate', formatCurrency(offer.rate))}
-        ${field('Session Type', formatSessionType(offer.sessionType))}
+        ${field('Visit Type', formatSessionType(offer.sessionType))}
         ${hr()}
         <div style="background-color:#f6f9fc;padding:16px;border-radius:6px;border-left:4px solid #f59e0b;margin:20px 0;">
             <p style="color:#92400e;font-size:12px;font-weight:600;text-transform:uppercase;margin:0 0 6px;">Customer's Note</p>
@@ -545,15 +545,15 @@ export const offerChangeRequested = ({ therapist, customer, offer, note }) => ({
 
 // Booking reschedule Proposed (to customer)
 export const bookingRescheduleProposed = ({ customer, therapist, booking, newDate }) => ({
-    subject: `${therapist.fullName} proposed a new session date`,
+    subject: `${therapist.fullName} proposed a new visit date`,
     html: layout(`
         ${heading('Reschedule Request')}
         ${text(`Hi ${customer.fullName},`)}
-        ${text(`<strong>${therapist.fullName}</strong> has proposed a new date for your upcoming session.`)}
+        ${text(`<strong>${therapist.fullName}</strong> has proposed a new date for your upcoming visit.`)}
         ${hr()}
         ${field('Current Date', formatDate(booking.scheduledDate))}
         ${field('Proposed New Date', formatDate(newDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${field('Rate', formatCurrency(booking.rate))}
         ${hr()}
         ${text('Please review and accept or decline the new proposed date.')}
@@ -563,14 +563,14 @@ export const bookingRescheduleProposed = ({ customer, therapist, booking, newDat
 
 // Booking reschedule accepted (to therapist)
 export const bookingRescheduleAccepted = ({ therapist, booking }) => ({
-    subject: 'Session reschedule accepted',
+    subject: 'Visit reschedule accepted',
     html: layout(`
         ${heading('Reschedule Accepted')}
         ${text(`Hi ${therapist.fullName},`)}
-        ${text('Your client has accepted the new session date.')}
+        ${text('Your client has accepted the new visit date.')}
         ${hr()}
-        ${field('New Session Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('New Visit Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${hr()}
         ${button(`${FRONTEND_URL}/therapist/bookings/${booking.id}`, 'View Booking')}
     `),
@@ -647,14 +647,14 @@ export const accountDeactivated = ({ user }) => ({
 
 // Booking Reschedule Declined (to therapist)
 export const bookingRescheduleDeclined = ({ therapist, booking, reason }) => ({
-    subject: 'Session reschedule declined',
+    subject: 'Visit reschedule declined',
     html: layout(`
         ${heading('Reschedule Declined')}
         ${text(`Hi ${therapist.fullName},`)}
-        ${text('Your client has declined the proposed reschedule. The session will remain on the original date.')}
+        ${text('Your client has declined the proposed reschedule. The visit will remain on the original date.')}
         ${hr()}
         ${field('Original Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${reason ? `
             <div style="background-color:#fef2f2;border-left:4px solid #ef4444;padding:16px;border-radius:4px;margin:20px 0;">
                 <p style="color:#991b1b;font-size:12px;font-weight:600;text-transform:uppercase;margin:0 0 4px;">Reason</p>
@@ -673,8 +673,8 @@ export const paymentFailed = ({ customer, booking, reason }) => ({
         ${text(`Hi ${customer.fullName},`)}
         ${text('Unfortunately, your payment could not be processed. Your booking has been cancelled.')}
         ${hr()}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${reason ? `${field('Reason', reason)}` : ''}
         ${hr()}
         ${text('Please try again with a different payment method or contact your bank for more details.')}
@@ -717,8 +717,8 @@ export const adminPaymentReleased = ({ therapist, amount, booking }) => ({
         <p style="color:#137fec;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(amount)}</p>
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Released to your account</p>
         ${hr()}
-        ${booking ? field('Session Date', formatDate(booking.scheduledDate)) : ''}
-        ${booking ? field('Session Type', formatSessionType(booking.sessionType)) : ''}
+        ${booking ? field('Visit Date', formatDate(booking.scheduledDate)) : ''}
+        ${booking ? field('Visit Type', formatSessionType(booking.sessionType)) : ''}
         ${text('The funds will be deposited into your connected bank account according to your Stripe payout schedule.')}
         ${button(`${FRONTEND_URL}/therapist/earnings`, 'View Earnings')}
     `),
@@ -735,8 +735,8 @@ export const adminPaymentRefunded = ({ customer, amount, booking, reason }) => (
         <p style="color:#137fec;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(amount)}</p>
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Refund Amount</p>
         ${hr()}
-        ${booking ? field('Session Date', formatDate(booking.scheduledDate)) : ''}
-        ${booking ? field('Session Type', formatSessionType(booking.sessionType)) : ''}
+        ${booking ? field('Visit Date', formatDate(booking.scheduledDate)) : ''}
+        ${booking ? field('Visit Type', formatSessionType(booking.sessionType)) : ''}
         ${reason ? `
             <div style="background-color:#eff6ff;border-left:4px solid #3b82f6;padding:16px;border-radius:4px;margin:20px 0;">
                 <p style="color:#1e40af;font-size:12px;font-weight:600;text-transform:uppercase;margin:0 0 4px;">Reason</p>
@@ -756,8 +756,8 @@ export const bookingCancelledByAdmin = ({ recipientName, booking, reason, role }
         ${text(`Hi ${recipientName},`)}
         ${text('An administrator has cancelled the following booking:')}
         ${hr()}
-        ${field('Session Date', formatDate(booking.scheduledDate))}
-        ${field('Session Type', formatSessionType(booking.sessionType))}
+        ${field('Visit Date', formatDate(booking.scheduledDate))}
+        ${field('Visit Type', formatSessionType(booking.sessionType))}
         ${reason ? `
             <div style="background-color:#fef2f2;border-left:4px solid #ef4444;padding:16px;border-radius:4px;margin:20px 0;">
                 <p style="color:#991b1b;font-size:12px;font-weight:600;text-transform:uppercase;margin:0 0 4px;">Reason</p>
@@ -818,23 +818,23 @@ export const subAdminWelcome = ({ user }) => ({
 export const paymentReminder = ({ customer, therapist, booking, hoursUntilSession }) => {
     const timeLabel = hoursUntilSession <= 24 ? 'tomorrow' : 'in 2 days';
     const urgency = hoursUntilSession <= 24
-        ? 'Please complete payment as soon as possible to confirm your session.'
-        : 'Complete payment to confirm your upcoming session.';
+        ? 'Please complete payment as soon as possible to confirm your visit.'
+        : 'Complete payment to confirm your upcoming visit.';
 
     return {
-        subject: `Payment needed — Your session is ${timeLabel}`,
+        subject: `Payment needed — Your visit is ${timeLabel}`,
         html: layout(`
             ${heading('Payment Reminder')}
             ${text(`Hi ${customer.fullName},`)}
-            ${text(`Your session with ${formatTherapistName(therapist)} is scheduled for <strong>${timeLabel}</strong> but payment has not been completed yet.`)}
+            ${text(`Your visit with ${formatTherapistName(therapist)} is scheduled for <strong>${timeLabel}</strong> but payment has not been completed yet.`)}
             ${hr()}
             ${field('Therapist', formatTherapistName(therapist))}
-            ${field('Session Date', formatDate(booking.scheduledDate))}
+            ${field('Visit Date', formatDate(booking.scheduledDate))}
             ${field('Rate', formatCurrency(booking.rate))}
             ${hr()}
             ${text(urgency)}
             ${button(`${FRONTEND_URL}/customer/bookings/${booking.id}`, 'Complete Payment')}
-            ${muted('Your payment will be held securely in escrow until you confirm session completion. If you need to reschedule, you can do so from the booking detail page.')}
+            ${muted('Your payment will be held securely in escrow until you confirm visit completion. If you need to reschedule, you can do so from the booking detail page.')}
         `),
     };
 };
@@ -1165,12 +1165,12 @@ export const attemptedVisitTherapistPayout = ({ therapist, customer, session, bo
     html: layout(`
         ${heading('Attempted Visit Payout')}
         ${text(`Hi ${therapist.fullName},`)}
-        ${text(`You recorded an attempted visit for your session with ${customer.fullName}. Your attempted visit fee has been released from escrow.`)}
+        ${text(`You recorded an attempted visit for your visit with ${customer.fullName}. Your attempted visit fee has been released from escrow.`)}
         ${hr()}
         <p style="color:#059669;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(grossAmount)}</p>
         <p style="color:#6b7280;font-size:13px;text-align:center;margin:4px 0 0;">Released (before commission)</p>
         ${hr()}
-        ${text(`The remaining ${formatCurrency(refundAmount)} from this session has been refunded to the customer.`)}
+        ${text(`The remaining ${formatCurrency(refundAmount)} from this visit has been refunded to the customer.`)}
         ${button(`${FRONTEND_URL}/therapist/earnings`, 'View Earnings')}
         ${hr()}
         ${muted('Commission is applied at payout time. Net amount will reflect on your earnings page.')}
@@ -1315,29 +1315,29 @@ export const cancellationAutoDeclinedToTherapist = ({ customer, therapist, booki
 // ─── Session Cancellation Flow ────────────────────────────────────────────────
 
 export const sessionCancellationRequestedToOtherParty = ({ recipient, requester, session, booking, reason, deadlineStr }) => ({
-    subject: `Action required: ${requester.fullName} wants to cancel Session ${session.sessionNumber}`,
+    subject: `Action required: ${requester.fullName} wants to cancel Visit ${session.sessionNumber}`,
     html: layout(`
-        ${heading('Session Cancellation Request')}
+        ${heading('Visit Cancellation Request')}
         ${text(`Hi ${recipient.fullName},`)}
-        ${text(`<strong>${requester.fullName}</strong> has requested to cancel <strong>Session ${session.sessionNumber}</strong>. You have <strong>24 hours</strong> to approve or reject. If you don't respond, the cancellation will be approved automatically.`)}
+        ${text(`<strong>${requester.fullName}</strong> has requested to cancel <strong>Visit ${session.sessionNumber}</strong>. You have <strong>24 hours</strong> to approve or reject. If you don't respond, the cancellation will be approved automatically.`)}
         ${hr()}
         ${field('Reason', reason || 'No reason provided')}
         ${field('Response deadline', deadlineStr)}
         ${hr()}
         ${button(`${FRONTEND_URL}/therapist/bookings/${booking.id}`, 'Review Request')}
-        ${muted('If you take no action within 24 hours, the session will be cancelled and the customer will receive a full refund for that session.')}
+        ${muted('If you take no action within 24 hours, the visit will be cancelled and the customer will receive a full refund for that session.')}
     `),
 });
 
 export const sessionCancellationApprovedToRequester = ({ requester, session, refundAmount, refundMethod }) => ({
-    subject: `Session ${session.sessionNumber} cancellation approved`,
+    subject: `Visit ${session.sessionNumber} cancellation approved`,
     html: layout(`
-        ${heading('Session Cancellation Approved')}
+        ${heading('Visit Cancellation Approved')}
         ${text(`Hi ${requester.fullName},`)}
-        ${text(`Session ${session.sessionNumber} has been cancelled and a refund is on its way.`)}
+        ${text(`Visit ${session.sessionNumber} has been cancelled and a refund is on its way.`)}
         ${hr()}
         <p style="color:#059669;font-size:32px;font-weight:700;text-align:center;margin:0;">${formatCurrency(refundAmount)}</p>
-        <p style="color:#059669;font-size:13px;font-weight:600;text-align:center;margin:4px 0 0;">Refund for Session ${session.sessionNumber}</p>
+        <p style="color:#059669;font-size:13px;font-weight:600;text-align:center;margin:4px 0 0;">Refund for Visit ${session.sessionNumber}</p>
         ${hr()}
         ${refundMethod === 'transferred'
             ? text('Your refund has been sent to your linked bank account and should arrive within 2–3 business days.')
@@ -1348,11 +1348,11 @@ export const sessionCancellationApprovedToRequester = ({ requester, session, ref
 });
 
 export const sessionCancellationRejectedToRequester = ({ requester, session, rejectionReason }) => ({
-    subject: `Session ${session.sessionNumber} cancellation request declined`,
+    subject: `Visit ${session.sessionNumber} cancellation request declined`,
     html: layout(`
-        ${heading('Session Cancellation Declined')}
+        ${heading('Visit Cancellation Declined')}
         ${text(`Hi ${requester.fullName},`)}
-        ${text(`Your request to cancel Session ${session.sessionNumber} was declined. The session remains active.`)}
+        ${text(`Your request to cancel Visit ${session.sessionNumber} was declined. The visit remains active.`)}
         ${hr()}
         ${field('Reason', rejectionReason || 'No reason provided')}
         ${hr()}

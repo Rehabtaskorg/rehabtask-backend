@@ -316,7 +316,7 @@ export const handlePaymentSuccess = async (paymentIntentId, stripeEventId) => {
                         conversationId: conversation.id,
                         actorId: payCustomerUserId,
                         recipientId: payTherapistUserId,
-                        content: `Payment received — session confirmed. ($${parseFloat(payment.amount)})`,
+                        content: `Payment received — visit confirmed. ($${parseFloat(payment.amount)})`,
                         systemType: "payment_confirmed",
                         bookingId: payment.bookingId,
                     })
