@@ -37,7 +37,7 @@ whose licence and service area fit will be notified and can send offers.
 2. Therapists send offers with their rate and proposed date
 3. You review the offers and accept the one you want
 4. You pay, and the money is held securely
-5. The therapist visits and marks the session complete
+5. The therapist visits and marks the visit complete
 6. You confirm it was done, and the therapist is paid
 
 ## Reviewing offers
@@ -53,12 +53,12 @@ other offers on that request.
 You pay when you accept an offer. The money is held securely and is not released to the
 therapist until the work is done and you have confirmed it.
 
-For a multi-session booking, payment is released one session at a time as each is confirmed.
+For a multi-visit booking, payment is released one visit at a time as each is confirmed.
 
-## Confirming a session
+## Confirming a visit
 
-After a therapist marks a session complete you will be asked to confirm it. Confirming releases
-that session's payment.
+After a therapist marks a visit complete you will be asked to confirm it. Confirming releases
+that visit's payment.
 
 If you do not confirm within 72 hours, the system confirms it automatically.
 
@@ -67,8 +67,8 @@ notified and can respond.
 
 ## Your appointments
 
-All your bookings and their sessions are in **My Bookings**. Each booking shows the therapist,
-the dates, the session status and the payment summary.
+All your bookings and their visits are in **My Bookings**. Each booking shows the therapist,
+the dates, the visit status and the payment summary.
 
 ## Cancellations
 

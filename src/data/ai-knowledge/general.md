@@ -28,7 +28,7 @@ those patients.
    their rate
 3. The customer reviews offers and accepts one
 4. The customer pays, and the money is held securely until the work is done
-5. The therapist visits and marks the session complete
+5. The therapist visits and marks the visit complete
 6. The customer confirms, and the therapist is paid
 
 A customer can also send a **direct request** to one specific therapist rather than posting

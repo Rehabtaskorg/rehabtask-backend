@@ -32,11 +32,11 @@ If something is missing or unclear, you will be told what needs correcting and c
 In your profile you set:
 
 - **Service areas** - the cities or regions you travel to, with a radius
-- **Rate per visit** - what you charge for a standard therapy session
+- **Rate per visit** - what you charge for a standard therapy visit
 - **Evaluation rate** - what you charge for an initial assessment, when that differs from your
-  standard session rate
+  standard visit rate
 - **Attempted visit rate** - what you charge when you arrive for a scheduled visit but the
-  session cannot go ahead, for example because the patient is not home
+  visit cannot go ahead, for example because the patient is not home
 - **Travel fee** - an additional amount you may charge for travel
 - **Availability** - when you can start taking cases, and your caseload capacity
 
@@ -61,7 +61,7 @@ where the work is, or there are simply no matching requests open at the moment.
 
 ## Sending an offer
 
-On a request you can respond with your rate, the proposed date, the session type and a message.
+On a request you can respond with your rate, the proposed date, the visit type and a message.
 Offers expire if the customer does not respond - by default after 30 days.
 
 You can only send one active offer per request. An offer is not a booking: one is created only
@@ -70,31 +70,31 @@ accepts a different therapist's offer for that request.
 
 ## How bookings work
 
-When a customer accepts your offer and pays, a booking is created and the sessions are
+When a customer accepts your offer and pays, a booking is created and the visits are
 scheduled. You will see it in your bookings.
 
-After each session you mark it complete. The customer then confirms it. Once confirmed, your
-payment for that session is released.
+After each visit you mark it complete. The customer then confirms it. Once confirmed, your
+payment for that visit is released.
 
 If a customer does not confirm, the system releases payment automatically after a set period
-(72 hours by default). You are paid session by session as each one is confirmed, so you do not
+(72 hours by default). You are paid visit by visit as each one is confirmed, so you do not
 wait for the whole booking to finish.
 
-If you need to move a session, you can change its scheduled date from the booking while the
-session is still pending or scheduled.
+If you need to move a visit, you can change its scheduled date from the booking while the
+visit is still pending or scheduled.
 
 ## Getting paid
 
 Payment is held securely from the moment the customer pays until the work is done. It is
-released to you session by session as each one is confirmed.
+released to you visit by visit as each one is confirmed.
 
 RehabTask takes a 10% commission on each booking. Your payout is the booking amount minus that
 commission.
 
 Releasing a payment and receiving it in your bank are two separate steps:
 
-- **Release** - RehabTask releases that session's payment to your Stripe account once the
-  session is confirmed, or once the automatic release period has passed.
+- **Release** - RehabTask releases that visit's payment to your Stripe account once the
+  visit is confirmed, or once the automatic release period has passed.
 - **Payout** - Stripe then sends the money from your Stripe account to your bank.
 
 These happen at different times, so a released payment will not appear in your bank straight
@@ -107,7 +107,7 @@ the payouts section of your account. Instant payouts are not available on RehabT
 Exact bank deposit dates are not something we can promise, because the final step is handled by
 Stripe and your bank.
 
-**You must complete your Stripe payout setup before you can mark sessions complete.**
+**You must complete your Stripe payout setup before you can mark visits complete.**
 
 ## Attempted and missed visits
 
@@ -116,7 +116,7 @@ mark it as an attempted visit and receive your attempted visit rate rather than 
 
 ## Revisions
 
-A customer can request a revision on a completed session if something needs correcting. You
+A customer can request a revision on a completed visit if something needs correcting. You
 will be notified, and you then acknowledge the request and set a date for when you will have it
 ready. The customer sees that date so they know when to check back, and you will be reminded as
 it approaches. You can take as many revision rounds as you need.
