@@ -49,7 +49,7 @@ and can send offers.
 5. The therapist completes the visit and marks it done
 6. Confirm it, and the therapist is paid
 
-For multi-session bookings, payment is released session by session as each is confirmed.
+For multi-visit bookings, payment is released visit by visit as each is confirmed.
 
 ## Subscription plans and visit limits
 
@@ -70,9 +70,9 @@ Limits reset each billing period.
 Your subscription, payment method and billing history are under **Subscription** and
 **Payments & Credits**.
 
-## Confirming sessions
+## Confirming visits
 
-After a therapist marks a session complete, confirm it to release their payment. If you do not
+After a therapist marks a visit complete, confirm it to release their payment. If you do not
 confirm within 72 hours, the system confirms it automatically.
 
 If something was not right, request a revision instead and the therapist can respond.
