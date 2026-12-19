@@ -108,7 +108,7 @@ export const completeSessionByTherapist = async (sessionId, therapistId) => {
                 conversationId: conversation.id,
                 actorId: completeTherapistUserId,
                 recipientId: completeCustomerUserId,
-                content: "Session marked complete by therapist. Please confirm within 3 days.",
+                content: "Visit marked complete by therapist. Please confirm within 3 days.",
                 systemType: "session_completed",
                 bookingId: session.bookingId,
             })
@@ -586,7 +586,7 @@ export const resubmitSession = async (sessionId, therapistId) => {
                 conversationId: conversation.id,
                 actorId: therapistUserId,
                 recipientId: customerUserId,
-                content: `Therapist has resubmitted the session. Please review and confirm.`,
+                content: `Therapist has resubmitted the visit. Please review and confirm.`,
                 systemType: "session_revision_resubmitted",
                 bookingId: session.bookingId,
             })
