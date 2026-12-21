@@ -36,7 +36,7 @@ export const getTherapistPayoutHistory = async (therapistId) => {
                 booking: {
                     include: {
                         customer: true,
-                        sessions: { select: { id: true, status: true } },
+                        sessions: { select: { id: true, status: true, attemptedRateCharged: true } },
                         offer: { include: { request: true } },
                     },
                 },
